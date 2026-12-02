@@ -4,7 +4,8 @@ permissions:
 
 on:
   # No paths filter: lint/test are required checks, so the workflow must always
-  # start. The changes job skips them instead, and a skipped job passes.
+  # start. On pull requests the changes job skips them instead, and a skipped
+  # job passes. On push they always run: the release requires `test`.
   push:
     branches: [main, develop]
   pull_request:
@@ -43,9 +44,10 @@ jobs:
 
   lint:
     needs: changes
-    # Skip only on a clean "no Go changes"; if changes itself fails, run anyway
-    # so a broken filter can't turn required checks into skipped (= passed).
-    if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
+    # Skip only on a pull request with a clean "no Go changes"; if changes
+    # itself fails, run anyway so a broken filter can't turn required checks
+    # into skipped (= passed).
+    if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.backend != 'false') }}
     runs-on: ubuntu-26.04
     # Tools (go, golangci-lint, shellcheck, addlicense) come from the flake
     # and tools.lock. `make lint` runs both lint-no-golangci and golangci-lint.

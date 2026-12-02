@@ -7,14 +7,11 @@ on:
   release:
     types:
       - published
+  # No paths-ignore on push: test-e2e is a required check of the release, so
+  # it must run on every commit to main.
   push:
     branches:
       - main
-    tags:
-      - v*
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
   pull_request:
     paths-ignore:
       - "docs/**"

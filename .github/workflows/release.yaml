@@ -1,11 +1,12 @@
 name: Release
-run-name: ${{ inputs.retry_assets_for && format('Retry assets {0}', inputs.retry_assets_for) || format('Release {0}{1}', inputs.version || '(auto)', inputs.dry_run && ' (dry run)' || '') }}
+run-name: ${{ format('Release {0}{1}', inputs.version || '(auto)', (github.event_name != 'workflow_dispatch' || inputs.dry_run) && ' (dry run)' || '') }}
 
-# Decision 1 of 2: this creates or updates the draft release (and optionally
-# its tag). Decision 2 of 2: you publish the draft, which fires docker / helm /
-# docs. A push to main keeps the draft current; it never tags or publishes.
-# Version and notes are computed by dev-kit's reusable workflow; this
-# repository only keeps the triggers and the release-asset build.
+# Decision 1 of 2: a manual run tags the commit, builds the assets from the
+# tag and creates the complete draft release. Decision 2 of 2: you publish the
+# draft, which fires docker / helm / docs. A push to main only previews version
+# and notes; it never tags or drafts. Version, notes, tag and draft come from
+# dev-kit's reusable workflows; this repository only keeps the triggers and the
+# release-asset build.
 
 on:
   workflow_dispatch:
@@ -15,21 +16,12 @@ on:
         required: false
         type: string
       dry_run:
-        description: 'Render the version and notes only. Do not create or update a release, or create a tag.'
+        description: 'Render the version and notes only. Do not create a tag or a release.'
         required: false
         type: boolean
         default: true
       force:
         description: 'Release even though commits are missing from the notes. Recovery only.'
-        required: false
-        type: boolean
-        default: false
-      retry_assets_for:
-        description: 'Recovery only. Tag of an existing DRAFT release whose asset upload failed. Skips version and notes. Uncheck dry_run.'
-        required: false
-        type: string
-      create_tag:
-        description: 'Create the release tag now instead of when the draft is published. Leave unchecked to only update the draft.'
         required: false
         type: boolean
         default: false
@@ -40,80 +32,53 @@ permissions:
   contents: read
 
 concurrency:
-  # Two releases at once would race to create or update the same draft and tag.
-  # Never cancel a run in flight: it may already have tagged and drafted.
-  group: release
-  cancel-in-progress: false
+  # One release at a time, never cancelled: it may already have tagged. Push
+  # previews get their own group, so a merge cannot replace a pending release.
+  group: ${{ github.event_name == 'workflow_dispatch' && 'release' || 'release-preview' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   release:
-    name: Compute version and notes
+    name: Compute version, notes and tag
     uses: opendefensecloud/dev-kit/.github/workflows/release.yml@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
     permissions:
-      contents: write # create/update the draft release and, if requested, the tag
+      contents: write # create the tag
+      checks: read # required_checks
     with:
-      # A push keeps the draft up to date; it never tags or publishes. The
-      # `inputs` context is empty on push, so each value is selected by the
-      # event and still has the declared type.
+      # A push is always a dry run. The `inputs` context is empty on push, so
+      # each value is selected by the event and still has the declared type.
       version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
-      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      dry_run: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
       force: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
-      retry_assets_for: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_assets_for || '' }}
-      create_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.create_tag }}
+      # Must have passed on the released commit, and must run on every push to
+      # main. `test` needs `lint` in golang.yaml, so it covers both.
+      required_checks: '["test", "test-e2e / test-e2e"]'
 
   assets:
-    name: Build and attach release assets
+    name: Build release assets
     needs: release
-    # result == 'success' matters: validation of a retry target happens in the
-    # called workflow, and always() alone would still start this job when it
-    # failed. draft_updated is empty on the retry path, so the retry input
-    # covers that case.
-    if: ${{ always() && needs.release.result == 'success' && (needs.release.outputs.draft_updated == 'true' || inputs.retry_assets_for != '') }}
+    if: ${{ needs.release.outputs.tag_created == 'true' }}
     runs-on: ubuntu-26.04
     permissions:
-      contents: write # upload assets to the draft release
+      contents: read
       id-token: write # keyless cosign sign-blob
       attestations: write # build-provenance attestation
     # go comes from the flake. cosign comes from cosign-installer on the
     # runner PATH; nix develop inherits PATH so it remains reachable from
     # inside the dev shell. No actions/cache here: this is a privileged
     # signing job, so it deliberately does not share a Go cache with
-    # unprivileged workflows (cache poisoning). This replaces the previous
-    # setup-go `cache: false`.
+    # unprivileged workflows (cache poisoning).
     defaults:
       run:
         shell: nix develop --command bash -e {0}
     env:
-      VERSION: ${{ inputs.retry_assets_for || needs.release.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
-      # This runs before checkout and before nix is installed, so it cannot use
-      # the job's nix shell.
-      - name: Resolve the draft's commit for asset retry
-        id: retry
-        if: ${{ inputs.retry_assets_for != '' }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.retry_assets_for }}
-        run: |
-          set -euo pipefail
-
-          sha=$(gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" \
-            --json targetCommitish --jq '.targetCommitish')
-
-          if [ -z "$sha" ] || [ "$sha" = "null" ]; then
-            echo "::error::Could not resolve the target commit of draft release ${VERSION}."
-            exit 1
-          fi
-
-          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # By SHA to avoid racing on tag propagation. The retry path has no
-          # prepare output, so it uses the draft's resolved target commit.
-          ref: ${{ needs.release.outputs.sha || steps.retry.outputs.sha }}
+          # The tagged commit, by SHA to avoid racing on tag propagation.
+          ref: ${{ needs.release.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -122,9 +87,6 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           cachix-signing-key: ${{ secrets.CACHIX_SIGNING_KEY }}
-
-      - name: Run tests
-        run: make test
 
       - name: Build binaries
         run: |
@@ -139,8 +101,11 @@ jobs:
           done
 
       - name: Create checksums
+        # Basenames only: assets are downloaded flat, and a bin/ prefix makes
+        # `sha256sum -c` fail.
         run: |
-          find bin -type f ! -name checksums.txt | sort | xargs sha256sum > bin/checksums.txt
+          cd bin
+          find . -maxdepth 1 -type f -name 'arc-*-*' -printf '%P\n' | sort | xargs sha256sum > checksums.txt
 
       - name: Attest build provenance
         id: attest
@@ -154,17 +119,16 @@ jobs:
         # The step above only writes to GitHub's attestation store. OpenSSF
         # Scorecard's Signed-Releases check detects provenance by filename and
         # never looks there, so ship the same bundle as *.intoto.jsonl. Its own
-        # directory keeps it out of the bin/solar-*-* globs, which an rc tag
+        # directory keeps it out of the bin/arc-*-* globs, which an rc tag
         # would otherwise match, and it would be signed and uploaded twice.
         # Verify with:
-        # gh attestation verify <binary> --repo opendefensecloud/solution-arsenal \
-        #   --bundle solar-<tag>.intoto.jsonl
+        # gh attestation verify <binary> --repo opendefensecloud/artifact-conduit \
+        #   --bundle arc-<tag>.intoto.jsonl
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           mkdir -p provenance
-          asset_tag="${GITHUB_REF_NAME//\//-}"
-          cp "${BUNDLE}" "provenance/arc-${asset_tag}.intoto.jsonl"
+          cp "${BUNDLE}" "provenance/arc-${VERSION}.intoto.jsonl"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -174,9 +138,7 @@ jobs:
           COSIGN_EXPERIMENTAL: 1
         run: |
           cd bin
-          for f in *; do
-            [ -f "$f" ] || continue
-            case "$f" in *.sigstore.json | *.intoto.jsonl) continue ;; esac
+          for f in arc-*-* checksums.txt; do
             # Emit a Sigstore bundle (signature + cert + Rekor proof), named
             # *.sigstore.json so OpenSSF Scorecard's Signed-Releases check
             # detects it. Don't revert to --output-signature/--output-certificate:
@@ -188,11 +150,29 @@ jobs:
               "$f"
           done
 
-      - name: Upload assets to draft release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Collect the release assets
+        # Every file in the artifact becomes a release asset, so hand over a
+        # directory that holds nothing else.
         run: |
-          # --clobber keeps re-runs idempotent when assets were already
-          # partially uploaded.
-          gh release upload "${VERSION}" bin/arc-*-* bin/checksums.txt* provenance/*.intoto.jsonl \
-            --repo "${GITHUB_REPOSITORY}" --clobber
+          mkdir dist
+          cp bin/arc-*-* bin/checksums.txt* provenance/*.intoto.jsonl dist/
+
+      - name: Hand the assets over to the draft job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+          overwrite: true # a re-run uploads again into the same run
+
+  draft:
+    name: Create the draft release
+    needs: [release, assets]
+    if: ${{ needs.release.outputs.tag_created == 'true' }}
+    uses: opendefensecloud/dev-kit/.github/workflows/release-draft.yml@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
+    permissions:
+      contents: write # create and update the draft release
+    with:
+      version: ${{ needs.release.outputs.version }}
+      sha: ${{ needs.release.outputs.sha }}
+      assets_artifact: release-assets
