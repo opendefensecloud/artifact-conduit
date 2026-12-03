@@ -120,16 +120,12 @@ graph TB
     
     ArgoWorkflow -->|"executes steps from"| ArgoWT
     ArgoWorkflow -->|"mounts at runtime"| Secret
-    
-    Order -.->|"tracks generations of"| Endpoint
-    Order -.->|"tracks generations of"| Secret
 ```
 
 **Key Patterns:**
 
 - **1:N relationship** from Order to ArtifactWorkflow enables parallel processing of multiple artifacts
 - **Configuration resources** (Endpoint, ArtifactType) are reusable across multiple Orders
-- **Generation tracking** (dashed lines) provides automatic reconciliation on configuration changes
 - **Secrets are referenced** but not owned, supporting shared credential management
 
 ## Controller Reconciliation Flow
@@ -151,7 +147,7 @@ sequenceDiagram
     OrderCtrl->>Order: "Reconcile Order"
     
     Note over OrderCtrl: "For each artifact in spec.artifacts[]"
-    OrderCtrl->>OrderCtrl: "computeDesiredAW:<br/>- Resolve Endpoints<br/>- Validate types vs ArtifactType rules<br/>- Fetch Secrets<br/>- Generate parameters<br/>- Compute SHA hash"
+    OrderCtrl->>OrderCtrl: "Resolve Endpoints; validate against ArtifactType rules"
     
     OrderCtrl->>AWCache: "Create ArtifactWorkflow"
     Note over AWCache: "spec.workflowTemplateRef<br/>spec.parameters[]<br/>spec.srcSecretRef<br/>spec.dstSecretRef"
@@ -160,7 +156,7 @@ sequenceDiagram
     Note over Order: "Phase: Unknown → Pending"
     
     AWCtrl->>AWCache: "Watch ArtifactWorkflow"
-    AWCtrl->>AWCtrl: "hydrateArgoWorkflow:<br/>- Build Workflow spec<br/>- Mount secrets as volumes<br/>- Set parameters"
+    AWCtrl->>AWCtrl: "Resolve Secrets and build the Argo Workflow with Secret volumes and parameters"
     
     AWCtrl->>Argo: "Create Argo Workflow"
     AWCtrl->>AWCache: "Update status.phase = Pending"
@@ -189,33 +185,6 @@ sequenceDiagram
 ```
 
 **Status Propagation**: Owner references ensure automatic cleanup and status flows upward: Argo Workflow → ArtifactWorkflow → Order
-
-## Generation Tracking and Idempotency
-
-ARC implements generation tracking to enable automatic reconciliation and idempotent operations:
-
-**Generation Tracking Mechanism:**
-
-| Tracked Resource         | Purpose                                    | Storage Location                         |
-| ------------------------ | ------------------------------------------ | ---------------------------------------- |
-| **Endpoint generations** | Detect when Endpoint configuration changes | `Order.status.endpointGenerations` (map) |
-| **Secret generations**   | Detect when credentials change             | `Order.status.secretGenerations` (map)   |
-
-**Idempotency Benefits:**
-
-- **No duplicate processing**: Same artifact configuration always produces same ArtifactWorkflow name (SHA-256)
-- **Automatic updates**: Endpoint/Secret changes trigger new ArtifactWorkflows with different names
-- **Race condition prevention**: Generation numbers from Kubernetes API ensure consistent ordering
-- **Minimal resource overhead**: Small ArtifactWorkflow resources with externalized configuration
-
-**Example Scenario:**
-
-1. Order created with `srcRef: docker-hub` (generation 1)
-2. ArtifactWorkflow created with name `sha256(namespace + artifact + gen1)`
-3. Endpoint `docker-hub` updated with new URL (generation 2)
-4. Order controller detects generation change
-5. New ArtifactWorkflow created with name `sha256(namespace + artifact + gen2)`
-6. Old ArtifactWorkflow remains (for historical tracking) or cleaned up by TTL
 
 ## Workflow Integration
 
