@@ -501,94 +501,37 @@ var _ = Describe("ArtifactType Strategy", func() {
 		})
 
 		Describe("ValidateUpdate", func() {
-			It("should validate src and dst types cannot be empty", func() {
-				oldClusterArtifactType := &arc.ClusterArtifactType{
-					Name: "test-type",
-					Spec: arc.ArtifactTypeSpec{
-						Rules: arc.ArtifactTypeRules{
-							SrcTypes: []string{"http"},
-							DstTypes: []string{"s3"},
-						},
-						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
-							Name: "test-template",
-						},
+			old := &arc.ClusterArtifactType{
+				Name: "test-type",
+				Spec: arc.ArtifactTypeSpec{
+					Rules: arc.ArtifactTypeRules{
+						SrcTypes: []string{"http"},
+						DstTypes: []string{"s3"},
 					},
-				}
+					Parameters:          []arc.ArtifactWorkflowParameter{{Name: "mode", Value: "copy"}},
+					WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{Name: "test-template", ClusterScope: true},
+				},
+			}
 
-				newClusterArtifactType := &arc.ClusterArtifactType{
-					Name: "test-type",
-					Spec: arc.ArtifactTypeSpec{
-						Rules: arc.ArtifactTypeRules{
-							SrcTypes: []string{"", "http"},
-							DstTypes: []string{"s3", ""},
-						},
-						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
-							Name: "test-template",
-						},
-					},
-				}
+			DescribeTable("should reject changes to the immutable spec", func(change func(*arc.ArtifactTypeSpec)) {
+				updated := old.DeepCopy()
+				change(&updated.Spec)
 
-				errs := newClusterArtifactType.ValidateUpdate(ctx, oldClusterArtifactType)
-				// Should have errors for empty srcTypes and dstTypes
-				Expect(errs).To(HaveLen(2))
-				for _, err := range errs {
-					Expect(err.Type).To(Equal(field.ErrorTypeRequired))
-				}
-			})
-
-			It("should validate parameters in update", func() {
-				oldClusterArtifactType := &arc.ClusterArtifactType{
-					Name: "test-type",
-					Spec: arc.ArtifactTypeSpec{
-						Parameters: []arc.ArtifactWorkflowParameter{
-							{Name: "param1", Value: "value1"},
-						},
-						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
-							Name: "test-template",
-						},
-					},
-				}
-
-				newClusterArtifactType := &arc.ClusterArtifactType{
-					Name: "test-type",
-					Spec: arc.ArtifactTypeSpec{
-						Parameters: []arc.ArtifactWorkflowParameter{
-							{Name: "", Value: "value1"},
-							{Name: "param1", Value: "value1"},
-						},
-						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
-							Name: "test-template",
-						},
-					},
-				}
-
-				errs := newClusterArtifactType.ValidateUpdate(ctx, oldClusterArtifactType)
-				Expect(errs).ToNot(BeEmpty())
-			})
-
-			It("should require workflow template reference name", func() {
-				oldClusterArtifactType := &arc.ClusterArtifactType{
-					Name: "test-type",
-					Spec: arc.ArtifactTypeSpec{
-						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
-							Name: "test-template",
-						},
-					},
-				}
-
-				newClusterArtifactType := &arc.ClusterArtifactType{
-					Name: "test-type",
-					Spec: arc.ArtifactTypeSpec{
-						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
-							Name: "",
-						},
-					},
-				}
-
-				errs := newClusterArtifactType.ValidateUpdate(ctx, oldClusterArtifactType)
+				errs := updated.ValidateUpdate(ctx, old)
 				Expect(errs).To(HaveLen(1))
-				Expect(errs[0].Type).To(Equal(field.ErrorTypeRequired))
-				Expect(errs[0].Field).To(Equal("spec.workflowTemplateRef.name"))
+				Expect(errs[0].Type).To(Equal(field.ErrorTypeForbidden))
+				Expect(errs[0].Field).To(Equal("spec"))
+			},
+				Entry("endpoint rules", func(spec *arc.ArtifactTypeSpec) { spec.Rules.SrcTypes[0] = "oci" }),
+				Entry("parameters", func(spec *arc.ArtifactTypeSpec) { spec.Parameters[0].Value = "verify" }),
+				Entry("template reference", func(spec *arc.ArtifactTypeSpec) { spec.WorkflowTemplateRef.Name = "test-template-v2" }),
+				Entry("workflow retention", func(spec *arc.ArtifactTypeSpec) { spec.TTLAfterFinished = &metav1.Duration{} }),
+			)
+
+			It("should allow metadata-only updates", func() {
+				updated := old.DeepCopy()
+				updated.Labels = map[string]string{"owner": "platform"}
+				Expect(updated.ValidateUpdate(ctx, old)).To(BeEmpty())
 			})
 		})
 	})
