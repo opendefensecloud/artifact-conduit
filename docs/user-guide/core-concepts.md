@@ -166,11 +166,11 @@ probe is always sent anonymously, even if the `Secret` contains credentials.
 Credentials are only sent if the initial anonymous probe responds with a
 status indicating that authentication is required. This is to close the gap
 between a public api that responds successfully no matter the credentials,
-which can therefore not be checked on validity, and private endpoints that 
+which can therefore not be checked on validity, and private endpoints that
 require authentication and therefore validate the credentials by necessity.
 `create` on `endpoints.arc.opendefense.cloud` must therefore be treated as
 equivalent to `get` on `Secrets` in the same namespace: anyone who can
-create an `Endpoint` can point it at a server they control and have that 
+create an `Endpoint` can point it at a server they control and have that
 Secret's credentials delivered to it. RBAC that grants `Endpoint` creation
 without also granting Secret read is not a safe boundary. Egress
 `NetworkPolicy` on the controller-manager is the control for where those
@@ -186,6 +186,10 @@ The `[Cluster]ArtifactType` resource defines artifact processing capabilities wi
 3. Referencing an Argo WorkflowTemplate that implements the artifact processing logic
 
 `ClusterArtifactType` resources are cluster-scoped configuration objects. `ArtifactType` resources are namespaced. Both establish the contract between ARC's orchestration layer and Argo Workflows' execution layer. When an ArtifactWorkflow is created with a specific type (e.g., `oci`), ARC queries the corresponding `ArtifactType` to validate endpoints and construct workflow parameters.
+
+Both type specs are immutable. To change one, [publish a new type under a
+versioned name](../operator-manual/upgrading.md#re-transfer-contract) and
+update the Orders that should use it.
 
 See the [spec documentation](../user-guide/api-reference.md#artifacttypespec) for details on how to define an `ArtifactType`.
 
