@@ -1,5 +1,5 @@
 mkdocs-material ==9.8.2
-pymdown-extensions ==13.1
+pymdown-extensions ==13.1.2
 mkdocs-glightbox ==0.5.3
 mkdocs-include-markdown-plugin ==7.3.2
 mkdocs-panzoom-plugin ==0.5.3
@@ -15,7 +15,7 @@ idna ==3.20
 
 # Pinned transitive dependency; certifi before 2026.10.18 trusts the
 # compromised emSign ECC Root CA - G3 (PYSEC-2026-4320). Kept current by Renovate.
-certifi ==2026.10.23
+certifi ==2026.11.20
 
 # Pinned transitive dependency; introduced to patch GHSA-53pm-wgxf-c6qf.
 # Kept current by Renovate.
