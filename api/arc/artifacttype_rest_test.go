@@ -179,6 +179,39 @@ var _ = Describe("ArtifactType Strategy", func() {
 		})
 
 		Context("when validating spec", func() {
+			DescribeTable("should reject invalid spec fields in both artifact type kinds", func(change func(*arc.ArtifactTypeSpec), path string) {
+				spec := arc.ArtifactTypeSpec{
+					Rules: arc.ArtifactTypeRules{
+						SrcTypes: []string{"http"},
+						DstTypes: []string{"s3"},
+					},
+					WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{Name: "test-template"},
+				}
+				change(&spec)
+
+				for _, errs := range []field.ErrorList{
+					(&arc.ArtifactType{Spec: spec}).Validate(ctx),
+					(&arc.ClusterArtifactType{Spec: spec}).Validate(ctx),
+				} {
+					Expect(errs).To(HaveLen(1))
+					Expect(errs[0].Type).To(Equal(field.ErrorTypeRequired))
+					Expect(errs[0].Field).To(Equal(path))
+				}
+			},
+				Entry("empty source type", func(spec *arc.ArtifactTypeSpec) {
+					spec.Rules.SrcTypes = append(spec.Rules.SrcTypes, "")
+				}, "spec.rules.srcTypes[1]"),
+				Entry("empty destination type", func(spec *arc.ArtifactTypeSpec) {
+					spec.Rules.DstTypes = append(spec.Rules.DstTypes, "")
+				}, "spec.rules.dstTypes[1]"),
+				Entry("empty parameter name", func(spec *arc.ArtifactTypeSpec) {
+					spec.Parameters = []arc.ArtifactWorkflowParameter{{Value: "copy"}}
+				}, "spec.parameters[0].name"),
+				Entry("missing workflow template name", func(spec *arc.ArtifactTypeSpec) {
+					spec.WorkflowTemplateRef.Name = ""
+				}, "spec.workflowTemplateRef.name"),
+			)
+
 			It("should accept ArtifactType with minimal spec", func() {
 				artifactType := &arc.ArtifactType{
 					Name:      "test-type",
@@ -449,6 +482,10 @@ var _ = Describe("ArtifactType Strategy", func() {
 				clusterArtifactType := &arc.ClusterArtifactType{
 					Name: "test-type",
 					Spec: arc.ArtifactTypeSpec{
+						Rules: arc.ArtifactTypeRules{
+							SrcTypes: []string{},
+							DstTypes: []string{},
+						},
 						Parameters: []arc.ArtifactWorkflowParameter{},
 						WorkflowTemplateRef: arc.ArtifactTypeTemplateRef{
 							Name:         "test-template",

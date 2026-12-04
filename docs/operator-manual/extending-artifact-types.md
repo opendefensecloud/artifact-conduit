@@ -61,30 +61,30 @@ Once the WorkflowTemplate is created, define the corresponding ArtifactType reso
 ```mermaid
 graph TB
     AT["ArtifactType"]
-    
+
     subgraph "spec"
         Rules["rules"]
         Params["parameters[]"]
         WFRef["workflowTemplateRef"]
     end
-    
+
     subgraph "rules"
         SrcTypes["srcTypes[]<br/>(allowed endpoint types)"]
         DstTypes["dstTypes[]<br/>(allowed endpoint types)"]
     end
-    
+
     subgraph "parameters[]"
         P1["name: string"]
         P2["value: string"]
     end
-    
+
     AT --> Rules
     AT --> Params
     AT --> WFRef
-    
+
     Rules --> SrcTypes
     Rules --> DstTypes
-    
+
     Params --> P1
     Params --> P2
 ```
@@ -112,10 +112,10 @@ spec:
 
 **Key fields:**
 
-- `rules.srcTypes`: Validates source `Endpoint.spec.type` compatibility
-- `rules.dstTypes`: Validates destination `Endpoint.spec.type` compatibility  
-- `parameters`: Values that override all other parameters
-- `workflowTemplateRef`: Name of the WorkflowTemplate to instantiate
+- `rules.srcTypes`: Allowed source `Endpoint.spec.type` values. Omit the list or leave it empty to allow any source type.
+- `rules.dstTypes`: Allowed destination `Endpoint.spec.type` values. Omit the list or leave it empty to allow any destination type.
+- `parameters`: Values that override all other parameters.
+- `workflowTemplateRef`: Required name of the WorkflowTemplate to instantiate.
 
 ### Parameter Naming Convention
 
@@ -188,4 +188,3 @@ Test both success and failure paths:
 2. **Exit Codes**: Use non-zero exit codes for workflow step failures
 3. **Logging**: Output structured logs for debugging (JSON format recommended)
 4. **Retry Strategy**: Configure Argo Workflows retry policies for transient failures
-
