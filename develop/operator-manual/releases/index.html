@@ -67,7 +67,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -1354,6 +1354,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#required-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#release-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1376,10 +1387,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#draft-and-tag-rules" class="md-nav__link">
+  <a href="#tags-are-final" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Draft and tag rules
+        Tags are final
       
     </span>
   </a>
@@ -1387,10 +1398,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#recovering-a-failed-asset-upload" class="md-nav__link">
+  <a href="#one-release-at-a-time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Recovering a failed asset upload
+        One release at a time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recovering-a-failed-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovering a failed run
       
     </span>
   </a>
@@ -2181,6 +2203,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#required-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#release-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2203,10 +2236,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#draft-and-tag-rules" class="md-nav__link">
+  <a href="#tags-are-final" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Draft and tag rules
+        Tags are final
       
     </span>
   </a>
@@ -2214,10 +2247,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#recovering-a-failed-asset-upload" class="md-nav__link">
+  <a href="#one-release-at-a-time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Recovering a failed asset upload
+        One release at a time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recovering-a-failed-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovering a failed run
       
     </span>
   </a>
@@ -2271,16 +2315,24 @@
 <h1 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">¶</a></h1>
 <p>You can find the most recent version in the <a href="https://github.com/opendefensecloud/artifact-conduit/releases">GitHub Releases</a>.</p>
 <h2 id="cutting-a-release">Cutting a release<a class="headerlink" href="#cutting-a-release" title="Permanent link">¶</a></h2>
-<p>Releases are cut with the <a href="https://github.com/opendefensecloud/artifact-conduit/blob/main/.github/workflows/release.yaml">Release workflow</a>, which calls dev-kit's shared release workflow to compute the version and notes from <a href="https://www.conventionalcommits.org/en/v1.0.0/">Conventional Commit</a> messages. There is no release PR and no manual tagging.</p>
+<p>Releases are cut with the <a href="https://github.com/opendefensecloud/artifact-conduit/blob/main/.github/workflows/release.yaml">Release workflow</a>, which calls dev-kit's <a href="https://github.com/opendefensecloud/dev-kit#release-workflow">shared release workflows</a>. They compute the version and notes from <a href="https://www.conventionalcommits.org/en/v1.0.0/">Conventional Commit</a> messages, tag the commit and create the draft release. There is no release PR and no manual tagging.</p>
 <ol>
-<li><strong>Commits land on <code>main</code>.</strong> The Release workflow runs on every push and creates or updates the pending <strong>draft</strong> release in place, including its signed artefacts. It never tags or publishes. If nothing releasable landed, it leaves the draft untouched.</li>
-<li><strong>Run the Release workflow manually</strong> when you want to inspect or refresh the draft. <code>dry_run</code> is checked by default and only renders the version and notes. Re-run with it unchecked to update the draft and its assets. <code>create_tag</code> is off by default, so publishing the draft creates the tag. Check it only if you need the tag during the run.</li>
-<li><strong>Publish the draft</strong> via the GitHub UI or <code>gh release edit &lt;tag&gt; --draft=false</code>. Publishing creates the tag if it does not exist yet, makes the release immutable, and triggers the Docker, Helm, and docs workflows.</li>
-<li><strong>Publish-triggered workflows</strong> build and publish images, charts, and versioned docs.</li>
+<li><strong>Commits land on <code>main</code>.</strong> The Release workflow runs on every push as a dry run. Its job summary previews the next version, the notes and the state of the required checks. It creates no tag and no release.</li>
+<li><strong>Run the Release workflow manually</strong> on <code>main</code>, with <code>dry_run</code> unchecked, once the required checks on that commit have passed. The run tags the commit, builds and signs the artefacts from the tag, and creates the <strong>draft</strong> release with notes and artefacts in one step. The job summary links the draft.</li>
+<li><strong>Publish the draft</strong> after the run has succeeded, via the GitHub UI or <code>gh release edit &lt;tag&gt; --draft=false</code>. Publishing makes the release immutable and triggers the Docker, Helm, and docs workflows. None of them triggers on the tag push, so nothing ships before the draft is published.</li>
 </ol>
-<p>A draft is used because releases are immutable: assets must be attached before publishing. The workflow updates the same draft on each push; it does not create one draft per push.</p>
+<p>A draft is used because releases are immutable: assets must be attached before publishing. For the same reason, a draft must not be published while its run is still going or after it failed: artefacts missing at that moment can no longer be added.</p>
+<p>A release candidate is cut by passing its version, for example <code>v0.5.0-rc1</code>. It cannot be promoted to its final version yet (<a href="https://github.com/opendefensecloud/dev-kit/issues/101">dev-kit#101</a>): cut the final version from a later commit and complete the draft's notes by hand.</p>
+<h2 id="required-checks">Required checks<a class="headerlink" href="#required-checks" title="Permanent link">¶</a></h2>
+<p>A commit is only tagged if these checks passed on it:</p>
+<ul>
+<li><code>test</code> (which needs <code>lint</code>)</li>
+<li><code>test-e2e / test-e2e</code></li>
+</ul>
+<p>A check that failed, is still running, was skipped or never ran blocks the release; the push preview only reports it. If a check ran several times on the commit, every run has to have passed. That includes the e2e run that <code>release: published</code> starts on the released commit, so a failed run there blocks a later release from that commit.</p>
+<p>These checks therefore run on every push to <code>main</code>, documentation-only commits included: the push triggers of <code>docker.yaml</code> and <code>golang.yaml</code> have no <code>paths-ignore</code>, and the <code>changes</code> job skips <code>lint</code> and <code>test</code> only on pull requests.</p>
 <h2 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">¶</a></h2>
-<p>Notes are generated from the merge commits on <code>main</code> and grouped by conventional type. Every PR must land as a merge commit whose subject is the PR title, and the PR title must be a conventional commit. Squash merges, rebase merges, and direct commits cannot be rendered and make the Release workflow fail unless <code>force</code> is used.</p>
+<p>Notes are generated from the merge commits on <code>main</code> and grouped by conventional type. Every PR must land as a merge commit whose subject is the PR title, and the PR title must be a conventional commit. Squash merges, rebase merges, and direct commits cannot be rendered and make the Release workflow fail unless <code>force</code> is used. <code>force</code> only lets the run release without them; mention them by hand in the draft before publishing.</p>
 <p><code>test:</code>, <code>style:</code>, and <code>build:</code> merges are omitted. A breaking change is signalled with <code>!</code> in the PR title.</p>
 <h2 id="versioning">Versioning<a class="headerlink" href="#versioning" title="Permanent link">¶</a></h2>
 <p>Versions are expressed as <code>x.y.z</code>, where <code>x</code> is the major version, <code>y</code> is the minor version, and <code>z</code> is the patch version, following Semantic Versioning terminology.</p>
@@ -2311,12 +2363,14 @@
 </tbody>
 </table>
 <p>Breaking changes bump the minor while the major is <code>0</code>; from <code>1.0.0</code> onward they bump the major. Pass an explicit <code>version</code> input to override the computed version. Prereleases (versions containing <code>-</code>) are marked as prereleases automatically.</p>
-<h2 id="draft-and-tag-rules">Draft and tag rules<a class="headerlink" href="#draft-and-tag-rules" title="Permanent link">¶</a></h2>
-<p>The workflow keeps one pending draft. A push updates it in place (title, notes, prerelease flag, and target commit); if the computed version moves, the draft is renamed.</p>
-<p>A draft whose tag already exists is blocked: publish it to ship, or delete the draft to abandon it. Where release tags are protected, a tag cannot be moved or deleted; once it exists (for example after a run with <code>create_tag</code>), publish that draft or cut the next patch.</p>
-<h2 id="recovering-a-failed-asset-upload">Recovering a failed asset upload<a class="headerlink" href="#recovering-a-failed-asset-upload" title="Permanent link">¶</a></h2>
-<p>If the draft was created but the artefacts failed to upload, run <strong>Release</strong> again with <code>retry_assets_for</code> set to the draft's tag and uncheck <code>dry_run</code>. The retry skips version resolution and notes and only rebuilds and re-attaches the artefacts. It refuses if the release is missing or already published. Uploads use <code>--clobber</code>, so re-runs are idempotent.</p>
-<p>Leave <code>retry_assets_for</code> empty for every normal release.</p>
+<h2 id="tags-are-final">Tags are final<a class="headerlink" href="#tags-are-final" title="Permanent link">¶</a></h2>
+<p>The <code>protect-release-tags</code> ruleset refuses moving and deleting a release tag, and the workflow refuses to tag without it. The tag is created before anything is built, so a run can leave a tag that is never released, for example when the wrong commit was dispatched or the build fails and is not re-run.</p>
+<p>Such a tag is burned: it stays, and nothing ships from it. Delete its draft, if there is one, and release again from a later commit. The next version skips the burned number, and the notes still start at the last published release. A burned number passed as <code>version</code> is refused.</p>
+<h2 id="one-release-at-a-time">One release at a time<a class="headerlink" href="#one-release-at-a-time" title="Permanent link">¶</a></h2>
+<p>A manual run fails while any draft release exists. Publish the draft to ship it, once its run has succeeded, or delete it to abandon it, which burns its tag. Commits that land on <code>main</code> after the draft was cut go into the next release.</p>
+<h2 id="recovering-a-failed-run">Recovering a failed run<a class="headerlink" href="#recovering-a-failed-run" title="Permanent link">¶</a></h2>
+<p>If the asset build or the draft job fails, use <strong>Re-run failed jobs</strong>. The tag already exists, so the rebuild uses the same commit, and the draft job creates or updates the same draft.</p>
+<p><strong>Re-run all jobs</strong> cannot recover a release: the version computation then finds its own tag. In that case, and for a run older than 30 days, the tag is burned: delete the draft and release again once a new commit has landed on <code>main</code>.</p>
 <h2 id="verifying-release-artefacts">Verifying release artefacts<a class="headerlink" href="#verifying-release-artefacts" title="Permanent link">¶</a></h2>
 <p>Every release artefact (each binary and <code>checksums.txt</code>) is keylessly signed with <a href="https://docs.sigstore.dev/">cosign</a> during the release workflow. For each artefact <code>&lt;file&gt;</code>, a matching Sigstore bundle <code>&lt;file&gt;.sigstore.json</code> (containing the signature, certificate, and transparency-log proof) is published next to it on the GitHub Release page.</p>
 <p>To verify a downloaded binary, install <a href="https://docs.sigstore.dev/system_config/installation/">cosign</a> and run <code>cosign verify-blob</code>, pointing it at the artefact's <code>.sigstore.json</code> bundle:</p>
