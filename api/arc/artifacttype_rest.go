@@ -6,10 +6,10 @@ package arc
 import (
 	"context"
 	"fmt"
-	"reflect"
 
 	"go.opendefense.cloud/kit/apiserver/resource"
 	"go.opendefense.cloud/kit/apiserver/rest"
+	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -77,7 +77,7 @@ func (o *ArtifactType) ValidateUpdate(ctx context.Context, old runtime.Object) f
 }
 
 func validateArtifactTypeSpecUpdate(spec, oldSpec *ArtifactTypeSpec) field.ErrorList {
-	if !reflect.DeepEqual(spec, oldSpec) {
+	if !equality.Semantic.DeepEqual(spec, oldSpec) {
 		return field.ErrorList{field.Forbidden(field.NewPath("spec"), "spec is immutable and cannot be updated")}
 	}
 
