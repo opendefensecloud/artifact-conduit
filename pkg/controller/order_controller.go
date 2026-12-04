@@ -45,8 +45,6 @@ type desiredAW struct {
 	typeSpec    *arcv1alpha1.ArtifactTypeSpec
 	srcEndpoint *arcv1alpha1.Endpoint
 	dstEndpoint *arcv1alpha1.Endpoint
-	srcSecret   *corev1.Secret
-	dstSecret   *corev1.Secret
 	sha         string
 	cron        *arcv1alpha1.Cron
 }
@@ -58,7 +56,6 @@ type desiredAW struct {
 //+kubebuilder:rbac:groups=arc.opendefense.cloud,resources=orders,verbs=get;list;watch;create;update;patch;delete
 //+kubebuilder:rbac:groups=arc.opendefense.cloud,resources=orders/status,verbs=get;update;patch
 //+kubebuilder:rbac:groups=arc.opendefense.cloud,resources=orders/finalizers,verbs=update
-//+kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 
 // Reconcile moves the current state of the cluster closer to the desired state
@@ -382,7 +379,14 @@ func (r *OrderReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 			// If it was just created we skip the update
 			continue
 		}
-		if daw.cron == nil && order.Status.ArtifactWorkflows[sha].Phase.Completed() {
+		orderAWStatus := order.Status.ArtifactWorkflows[sha]
+		if orderAWStatus.ArtifactIndex != daw.index {
+			// Reordering artifacts changes their status indices, not their execution identity.
+			orderAWStatus.ArtifactIndex = daw.index
+			order.Status.ArtifactWorkflows[sha] = orderAWStatus
+			anyStatusChanged = true
+		}
+		if daw.cron == nil && orderAWStatus.Phase.Completed() {
 			// We do not need to check for updates if the workflow is completed and is NOT cron
 			continue
 		}
@@ -396,7 +400,6 @@ func (r *OrderReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 
 			return ctrl.Result{}, errLogAndWrap(log, err, "failed to get artifact workflow")
 		}
-		orderAWStatus := order.Status.ArtifactWorkflows[sha]
 
 		phaseChanged := orderAWStatus.Phase != aw.Status.Phase
 		succeededChanged := orderAWStatus.Succeeded != aw.Status.Succeeded
@@ -413,12 +416,6 @@ func (r *OrderReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 	// Update status
 	if len(createAWs) > 0 || len(deleteAWs) > 0 || anyStatusChanged {
 		log.V(1).Info("Updating order status")
-		// Make sure ArtifactIndex is up to date
-		for sha, daw := range desiredAWs {
-			aws := order.Status.ArtifactWorkflows[sha]
-			aws.ArtifactIndex = daw.index
-			order.Status.ArtifactWorkflows[sha] = aws
-		}
 		if err := r.Status().Update(ctx, order); err != nil {
 			return ctrl.Result{}, errLogAndWrap(log, err, "failed to update status")
 		}
@@ -452,7 +449,7 @@ func (r *OrderReconciler) hydrateArtifactWorkflow(daw *desiredAW) (*arcv1alpha1.
 func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger, order *arcv1alpha1.Order, artifact *arcv1alpha1.OrderArtifact, i int) (*desiredAW, error) {
 	log = log.WithValues("artifactIndex", i)
 
-	// We need the referenced src- and dst-endpoints for the artifact
+	// Handle default fallbacks
 	srcRefName := artifact.SrcRef.Name
 	if srcRefName == "" {
 		srcRefName = order.Spec.Defaults.SrcRef.Name
@@ -461,7 +458,25 @@ func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger,
 	if dstRefName == "" {
 		dstRefName = order.Spec.Defaults.DstRef.Name
 	}
+	cron := artifact.Cron
+	if cron == nil {
+		cron = order.Spec.Defaults.Cron
+	}
 
+	// Hash the effective Order spec inputs and the last accepted force-at timestamp.
+	// A change in any of these fields makes the controller recreate the workflows
+	// with new names. (ADR-005 Re-Transfer Contract)
+	h := sha256.New()
+	data := []any{artifact.Type, artifact.Spec.Raw, srcRefName, dstRefName, cron, order.Status.LastForceAt}
+	if err := json.NewEncoder(h).Encode(data); err != nil {
+		// The caller emits the ComputationFailed event.
+		metrics.RecordReconcileError(ControllerOrder, ReasonComputationFailed)
+
+		return nil, errLogAndWrap(log, err, "failed to marshal artifact workflow data")
+	}
+	sha := hex.EncodeToString(h.Sum(nil)[:8])
+
+	// Validate that the endpoint usage is correct
 	srcEndpoint := &arcv1alpha1.Endpoint{}
 	if err := r.Get(ctx, namespacedName(order.Namespace, srcRefName), srcEndpoint); err != nil {
 		r.Recorder.Eventf(order, nil, corev1.EventTypeWarning, ReasonInvalidEndpoint, "FetchEndpoint", "Failed to fetch source endpoint '%s': %v", srcRefName, err)
@@ -477,7 +492,6 @@ func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger,
 		return nil, errLogAndWrap(log, err, "failed to fetch endpoint for destination")
 	}
 
-	// Validate that the endpoint usage is correct
 	if srcEndpoint.Spec.Usage != arcv1alpha1.EndpointUsagePullOnly && srcEndpoint.Spec.Usage != arcv1alpha1.EndpointUsageAll {
 		err := fmt.Errorf("endpoint '%s' usage '%s' is not compatible with source usage", srcEndpoint.Name, srcEndpoint.Spec.Usage)
 		r.Recorder.Eventf(order, srcEndpoint, corev1.EventTypeWarning, ReasonInvalidEndpoint, "ValidateEndpoint", "Source endpoint '%s' has incompatible usage '%s'", srcEndpoint.Name, srcEndpoint.Spec.Usage)
@@ -501,10 +515,7 @@ func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger,
 
 		return nil, errLogAndWrap(log, err, "failed to fetch referenced ArtifactType")
 	}
-	var (
-		artifactTypeGen  int64
-		artifactTypeSpec *arcv1alpha1.ArtifactTypeSpec
-	)
+	artifactTypeSpec := &artifactType.Spec
 	if artifactType.Name == "" { // was not found, let's check ClusterArtifactType
 		clusterArtifactType := &arcv1alpha1.ClusterArtifactType{}
 		if err := r.Get(ctx, namespacedName("", artifact.Type), clusterArtifactType); err != nil {
@@ -516,12 +527,8 @@ func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger,
 			return nil, errLogAndWrap(log, err, "failed to fetch ArtifactType or ClusterArtifactType")
 		}
 		artifactTypeSpec = &clusterArtifactType.Spec
-		artifactTypeGen = clusterArtifactType.Generation
 		// NOTE: ClusterArtifactTypes can only reference ClusterWorkflowTemplates, so we enforce this here:
 		artifactTypeSpec.WorkflowTemplateRef.ClusterScope = true
-	} else {
-		artifactTypeSpec = &artifactType.Spec
-		artifactTypeGen = artifactType.Generation
 	}
 
 	if len(artifactTypeSpec.Rules.SrcTypes) > 0 && !slices.Contains(artifactTypeSpec.Rules.SrcTypes, srcEndpoint.Spec.Type) {
@@ -539,56 +546,6 @@ func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger,
 		return nil, errLogAndWrap(log, err, "artifact validation failed")
 	}
 
-	// Next, we need the secret contents
-	srcSecret := &corev1.Secret{}
-	if srcEndpoint.Spec.SecretRef.Name != "" {
-		if err := r.Get(ctx, namespacedName(order.Namespace, srcEndpoint.Spec.SecretRef.Name), srcSecret); err != nil {
-			r.Recorder.Eventf(order, nil, corev1.EventTypeWarning, ReasonInvalidSecret, "FetchSecret", "Failed to fetch source secret '%s': %v", srcEndpoint.Spec.SecretRef.Name, err)
-			metrics.RecordReconcileError(ControllerOrder, ReasonInvalidSecret)
-
-			return nil, errLogAndWrap(log, err, "failed to fetch secret for source")
-		}
-	}
-
-	dstSecret := &corev1.Secret{}
-	if dstEndpoint.Spec.SecretRef.Name != "" {
-		if err := r.Get(ctx, namespacedName(order.Namespace, dstEndpoint.Spec.SecretRef.Name), dstSecret); err != nil {
-			r.Recorder.Eventf(order, nil, corev1.EventTypeWarning, ReasonInvalidSecret, "FetchSecret", "Failed to fetch destination secret '%s': %v", dstEndpoint.Spec.SecretRef.Name, err)
-			metrics.RecordReconcileError(ControllerOrder, ReasonInvalidSecret)
-
-			return nil, errLogAndWrap(log, err, "failed to fetch secret for destination")
-		}
-	}
-
-	// Cron schedule if any
-	cron := artifact.Cron
-	if cron == nil {
-		cron = order.Spec.Defaults.Cron
-	}
-
-	// Create a hash based on all related data for idempotency and compute the workflow name
-	h := sha256.New()
-	data := []any{
-		order.Namespace,
-		artifact.Type,
-		artifact.Spec.Raw,
-		artifactTypeGen,
-		srcEndpoint.Name,
-		dstEndpoint.Name,
-		order.Status.LastForceAt,
-		cron,
-	}
-
-	if err := json.NewEncoder(h).Encode(data); err != nil {
-		// Same as the ClusterArtifactType fetch above: the caller's
-		// ComputationFailed is the only Event this failure produces.
-		metrics.RecordReconcileError(ControllerOrder, ReasonComputationFailed)
-
-		return nil, errLogAndWrap(log, err, "failed to marshal artifact workflow data")
-	}
-
-	sha := hex.EncodeToString(h.Sum(nil))[:16]
-
 	// We have all the information to further process this artifact workflow.
 	// Let's store it to compare it to the current status!
 	return &desiredAW{
@@ -598,8 +555,6 @@ func (r *OrderReconciler) computeDesiredAW(ctx context.Context, log logr.Logger,
 		typeSpec:    artifactTypeSpec,
 		srcEndpoint: srcEndpoint,
 		dstEndpoint: dstEndpoint,
-		srcSecret:   srcSecret,
-		dstSecret:   dstSecret,
 		sha:         sha,
 		cron:        cron,
 	}, nil

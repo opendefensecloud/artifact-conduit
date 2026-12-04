@@ -135,7 +135,9 @@ var _ = Describe("ArtifactType", func() {
 			atd = &arcv1alpha1.ArtifactType{
 				Namespace:    ns.Name,
 				GenerateName: "test-",
-				Spec:         arcv1alpha1.ArtifactTypeSpec{},
+				Spec: arcv1alpha1.ArtifactTypeSpec{
+					WorkflowTemplateRef: arcv1alpha1.ArtifactTypeTemplateRef{Name: "test-template"},
+				},
 			}
 			Expect(k8sClient.Create(ctx, atd)).To(Succeed())
 			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(atd), atd)).To(Succeed())
@@ -159,7 +161,9 @@ var _ = Describe("ClusterArtifactType", func() {
 			By("creating a test artifact type definition")
 			atd = &arcv1alpha1.ClusterArtifactType{
 				GenerateName: "test-",
-				Spec:         arcv1alpha1.ArtifactTypeSpec{},
+				Spec: arcv1alpha1.ArtifactTypeSpec{
+					WorkflowTemplateRef: arcv1alpha1.ArtifactTypeTemplateRef{Name: "test-template"},
+				},
 			}
 			Expect(k8sClient.Create(ctx, atd)).To(Succeed())
 			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(atd), atd)).To(Succeed())
