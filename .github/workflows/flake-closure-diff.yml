@@ -1,0 +1,12 @@
+name: Flake closure diff
+on:
+  pull_request:
+    paths: ["flake.lock", "flake.nix"]
+permissions:
+  contents: read
+jobs:
+  closure-diff:
+    uses: opendefensecloud/dev-kit/.github/workflows/flake-closure-diff.yml@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
+    secrets:
+      cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      cachix-signing-key: ${{ secrets.CACHIX_SIGNING_KEY }}
