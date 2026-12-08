@@ -32,7 +32,7 @@ jobs:
           - name: ocm2-tools
             context: examples/ocm
             target: ""
-            ocmVersion: "0.25.0"
+            ocmVersion: "0.26.0"
     permissions:
       actions: read
       contents: read

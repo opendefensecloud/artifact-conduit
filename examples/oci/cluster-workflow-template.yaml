@@ -238,7 +238,7 @@ spec:
           valueFrom:
             path: /tmp/dst.txt
       script:
-        image: alpine:3.24
+        image: alpine:3.25
         command: [sh, -c]
         volumeMounts: *volumeMounts
         env: *env
@@ -313,7 +313,7 @@ spec:
 
     - name: scan-image
       script:
-        image: aquasec/trivy:0.76.2
+        image: aquasec/trivy:0.77.0
         command: [sh, -c]
         volumeMounts: *volumeMounts
 
