@@ -10,7 +10,7 @@ sources:
   - https://github.com/opendefensecloud/artifact-conduit
 maintainers:
   - name: ARC Team
-    email: arc@opendefense.cloud
+    email: team-odd@opendefense.cloud
 keywords:
   - artifact
   - conduit
