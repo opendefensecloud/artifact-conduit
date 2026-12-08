@@ -6,7 +6,7 @@ require (
 	github.com/argoproj/argo-workflows/v4 v4.1.7
 	github.com/go-logr/logr v1.4.4
 	github.com/jastBytes/sprint v0.0.3
-	github.com/onsi/ginkgo/v2 v2.34.0
+	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
