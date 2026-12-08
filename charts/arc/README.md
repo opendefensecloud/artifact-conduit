@@ -458,7 +458,7 @@ Contributions are welcome! Please see the [Contributing Guide](https://github.co
 
 ### Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | ARC Team | <arc@opendefense.cloud> |  |
 
