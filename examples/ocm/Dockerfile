@@ -1,6 +1,6 @@
 # ocm CLI + shell tooling (bash, sed, jq, curl) used by the OCM example workflows.
 # Built and published by .github/workflows/docker.yaml as ghcr.io/opendefensecloud/ocm2-tools
-FROM alpine:3@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Version is pinned by .github/workflows/docker.yaml's ocm2-tools matrix entry — no local default, to avoid a second source of truth.
 ARG OCM_VERSION
