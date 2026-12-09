@@ -1,4 +1,7 @@
-# Documentation Changes
+---
+title: Documentation Changes
+weight: 5
+---
 
 Docs help our users understand how to use ARC and fix their own problems.
 
@@ -11,70 +14,75 @@ General guidelines:
 * Follow the recommendations in the official [Kubernetes Documentation Style Guide](https://kubernetes.io/docs/contribute/style/style-guide/).
     * Particularly useful sections include [Content best practices](https://kubernetes.io/docs/contribute/style/style-guide/#content-best-practices) and [Patterns to avoid](https://kubernetes.io/docs/contribute/style/style-guide/#patterns-to-avoid).
 
-## Workflow
+## Setup
 
-### Running Locally
+The documentation is written in Markdown in [`docs/`](https://github.com/opendefensecloud/artifact-conduit/tree/main/docs) and built into a website with [Hugo](https://gohugo.io/) and the [Hextra](https://imfing.github.io/hextra/) theme. The Hugo configuration and the few templates the site adds live in [`site/`](https://github.com/opendefensecloud/artifact-conduit/tree/main/site). Hugo and Go (for Hugo modules) are part of the dev shell.
 
-To build the docs and start a server at <http://localhost:8000/> where you can preview your changes:
+## Preview
 
-```bash
-make docs-serve
+```shell
+make docs
 ```
 
-This command also checks the docs for spelling, broken links, and lint issues.
+serves the site with live reload on <http://localhost:1313/>.
 
-The documentation of the ARC project is written primarily using Markdown.
-All documentation related content can be found in <https://github.com/opendefensecloud/artifact-conduit/tree/main/docs>.
-New content also should be added there.
-
-To render the documentation with `mkdocs` locally you have to
-
-- once or when you alter the [Dockerfile](https://github.com/opendefensecloud/artifact-conduit/blob/main/Dockerfile) you need to rebuild the custom container image with `make docs-docker-build`
-- run `make docs` to render the documentation
-
-**Build image**
-
-```bash
-$ make docs-docker-build
-make docs-docker-build 
-[+] Building 1.3s (8/8) FINISHED                                                                                             docker:desktop-linux
- => [internal] load build definition from mkdocs.Dockerfile                                                                                  0.0s
- => => transferring dockerfile: 253B                                                                                                         0.0s
- => [internal] load metadata for docker.io/squidfunk/mkdocs-material:latest                                                                  0.0s
- => [internal] load .dockerignore                                                                                                            0.0s
- => => transferring context: 2B                                                                                                              0.0s
- => [1/4] FROM docker.io/squidfunk/mkdocs-material:latest@sha256:146fe500ceaa78c776545f04b9e225220fe0302ba083b5ec7b410ee4ad84bd33            0.0s
- => => resolve docker.io/squidfunk/mkdocs-material:latest@sha256:146fe500ceaa78c776545f04b9e225220fe0302ba083b5ec7b410ee4ad84bd33            0.0s
- => [2/4] RUN pip install mkdocs-glightbox                                                                                                   0.4s
- => [3/4] RUN pip install mkdocs-include-markdown-plugin                                                                                     0.3s
- => [4/4] RUN pip install mkdocs-panzoom-plugin                                                                                              0.4s
- => exporting to image                                                                                                                       0.1s
- => => exporting layers                                                                                                                      0.0s
- => => exporting manifest sha256:d54c58f65c07dcc823ba0b4a09432ac9c0abdae8a73da0fbd5249b982e3bd949                                            0.0s
- => => exporting config sha256:11b5c58174556e5dd40fda25e9c0b105f9354877b3489b4a2a25feb323db3c5f                                              0.0s
- => => exporting attestation manifest sha256:b2d1161a507102c2f37f071caa9d5b3d75dae7b81a0dffbe8e06f027b7bf9ba4                                0.0s
- => => exporting manifest list sha256:fd237be53d68463c7655630fe88bf0119d2377d3e06fb9d574fd1e555bc05801                                       0.0s
- => => naming to docker.io/squidfunk/mkdocs-material:latest                                                                                  0.0s
- => => unpacking to docker.io/squidfunk/mkdocs-material:latest
+```shell
+make docs-build
 ```
 
-**Render documentation**
+builds the published site with all versions into `site/public`, as CI does. It needs an authenticated `gh` to list the releases and the `gh-pages` branch (`git fetch origin gh-pages`) for the versions published before the move to Hugo.
 
-```bash
-$ make docs
-mkdocs serve
-INFO    -  Building documentation...
-INFO    -  Cleaning site directory
-INFO    -  Documentation built in 0.22 seconds
-INFO    -  [13:29:25] Watching paths for changes: 'docs', 'mkdocs.yml'
-INFO    -  [13:29:25] Serving on http://127.0.0.1:8000/
+## Writing pages
+
+- Every page starts with front matter that carries its `title` and its `weight`, the position in the sidebar. The title is not repeated as a `#` heading.
+- A folder in the sidebar is a directory with an `_index.md`, which holds the folder's title and weight.
+- Links to other pages are relative `.md` paths, so they also work on GitHub. A link to a page that does not exist fails `make docs-build` and the CI build; `make docs` only warns.
+- Relative links that leave `docs/` point at the file on GitHub, at the version the site is built from.
+- Images and other files next to a page are published at the same path and linked relatively.
+- Notes and warnings use GitHub alerts. The title is optional; an alert with a title renders only on the site, GitHub shows it as a plain quote:
+
+  ```markdown
+  > [!NOTE] Optional title
+  > Text of the note.
+  ```
+
+- Alternatives, such as the same step with `kubectl` and with the Argo CLI, go into tabs. Choosing a tab picks the tab of the same name on every page:
+
+  ```markdown
+  {{</* tabs */>}}
+  {{</* tab name="kubectl" */>}}
+  ...
+  {{</* /tab */>}}
+  {{</* /tabs */>}}
+  ```
+
+- Mermaid diagrams are fenced code blocks with the `mermaid` language.
+- A file is included with a path relative to the page, as a code block with `{{%/* include-file "manifests/arc-endpoint-provider.yaml" "yaml" */%}}`, or as Markdown without its `#` title with `{{%/* include-file "../../../charts/arc/README.md" */%}}`. The part of a file between `<!-- NAME-start -->` and `<!-- NAME-end -->` is included with `{{%/* include-section "../README.md" "NAME" */%}}`, optionally with the number of levels to move its headings down as third argument. A file outside `docs/` needs a mount in `site/hugo.toml`.
+- ADRs carry `status` and `date` in their front matter, shown at the top of the page.
+
+## Updating the theme
+
+Renovate leaves `site/go.mod` alone, so the [Hextra](https://github.com/imfing/hextra/releases) version is raised by hand:
+
+```shell
+cd site
+hugo mod get -u github.com/imfing/hextra
+hugo mod tidy
+cd ..
 ```
 
-Open <http://127.0.0.1:8000/> to view the documentation with live reloading.
+This updates `go.mod` and `go.sum` and drops the entries of the previous version. `make docs-build` then checks the site with the new version.
 
-### Entering a PR
+## Publishing
 
-On entering a PR, our CI will run the same checks as `make docs`, and fail the build if any issues are found.
+The [Docs workflow](https://github.com/opendefensecloud/artifact-conduit/blob/main/.github/workflows/docs.yaml) builds the site on pull requests and publishes it to GitHub Pages on every push to `main` that changes the docs or their build, and on every published release:
+
+- `/` redirects to `/latest/`, the newest release.
+- `/develop/` is `main`.
+- `/<tag>/` is a published release (no pre-releases), built from its own tree.
+- `/<version>/` for versions up to v0.3.2 are the pages published with mkdocs and mike, copied unchanged from the `gh-pages` branch.
+
+`/develop/` and the pages of a release that is not the newest show a banner that links to `/latest/`.
 
 ## Tips
 

@@ -1,4 +1,7 @@
-# Schedule transfers
+---
+title: Schedule transfers
+weight: 5
+---
 
 So far, every `Order` transferred its files once. With a `cron` schedule, ARC transfers an artifact again and again,
 which keeps the copy in the destination in sync: if someone changes or deletes it, the next run restores it.
@@ -9,30 +12,27 @@ All files are in [`examples/walk-through/04-schedule`](https://github.com/opende
 Nothing but the `Order` changes. Its artifact gets a `cron` with one or more `schedules` in the usual
 [cron format](https://en.wikipedia.org/wiki/Cron). `defaults.cron` sets a schedule for all artifacts of an `Order`.
 
-```yaml
-{% include "../../examples/walk-through/04-schedule/1-order.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/04-schedule/1-order.yaml" "yaml" %}}
 
 ```bash
 kubectl apply -f examples/walk-through/04-schedule/1-order.yaml
 ```
 
-!!! note
-
-    ARC rejects this schedule if it was installed without `apiserver.args.cronMinScheduleInterval=1m`, e.g. if you
-    skipped the [setup](setup.md#install-arc). Lower the interval with:
-
-    ```bash
-    helm upgrade arc oci://ghcr.io/opendefensecloud/charts/arc \
-      --version "$(git describe --tags --abbrev=0)" \
-      --namespace arc-system \
-      --reuse-values \
-      --set apiserver.args.cronMinScheduleInterval=1m
-    ```
+> [!NOTE]
+> ARC rejects this schedule if it was installed without `apiserver.args.cronMinScheduleInterval=1m`, e.g. if you
+> skipped the [setup](setup.md#install-arc). Lower the interval with:
+>
+> ```bash
+> helm upgrade arc oci://ghcr.io/opendefensecloud/charts/arc \
+>   --version "$(git describe --tags --abbrev=0)" \
+>   --namespace arc-system \
+>   --reuse-values \
+>   --set apiserver.args.cronMinScheduleInterval=1m
+> ```
 
 For a scheduled artifact, ARC creates an Argo [`CronWorkflow`](https://argo-workflows.readthedocs.io/en/stable/cron-workflows/)
 instead of a `Workflow`, and the `CronWorkflow` creates a `Workflow` for every run. The `WorkflowTemplate` is the same
-for both, it can tell them apart with the `cron` parameter. See [Cron-Scheduled Orders](../operator-manual/cron-orders.md)
+for both, it can tell them apart with the `cron` parameter. See [Cron-Scheduled Orders](../../operator-manual/cron-orders.md)
 for all options.
 
 Every run checks the file again before pushing it. If the file changes at the source, its checksum no longer matches
@@ -53,18 +53,19 @@ Wait for the first run to finish. There is no `Workflow` to wait for before the 
 kubectl wait artifactworkflows -l walk-through=schedule --for jsonpath='{.status.phase}'=Succeeded --timeout 5m
 ```
 
-=== "kubectl"
-
-    ```bash
-    kubectl get workflows -l walk-through=schedule
-    ```
-
-=== "Argo CLI"
-
-    ```bash
-    argo cron list -l walk-through=schedule
-    argo list -l walk-through=schedule
-    ```
+{{< tabs >}}
+{{< tab name="kubectl" >}}
+```bash
+kubectl get workflows -l walk-through=schedule
+```
+{{< /tab >}}
+{{< tab name="Argo CLI" >}}
+```bash
+argo cron list -l walk-through=schedule
+argo list -l walk-through=schedule
+```
+{{< /tab >}}
+{{< /tabs >}}
 
 The `Order` shows when the last run was scheduled and how it went, and counts the `succeeded` and `failed` runs. The
 counts are updated a little after a run finished, so right after the first run they may still be `0`:

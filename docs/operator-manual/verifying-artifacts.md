@@ -1,8 +1,10 @@
-# Verifying Artifacts
+---
+title: Verifying Artifacts
+weight: 13
+---
 
-!!! note
-
-    Examples taking from PR. Therefore identity will alternate for releases.
+> [!NOTE]
+> Examples taking from PR. Therefore identity will alternate for releases.
 
 ## Container images
 
@@ -33,9 +35,8 @@ cosign verify-attestation \
 
 ## Helm charts
 
-!!! note
-    
-    The signatures are expected to work with flux as illustrated [here](https://fluxcd.io/blog/2022/11/verify-the-integrity-of-the-helm-charts-stored-as-oci-artifacts-before-reconciling-them-with-flux/).
+> [!NOTE]
+> The signatures are expected to work with flux as illustrated [here](https://fluxcd.io/blog/2022/11/verify-the-integrity-of-the-helm-charts-stored-as-oci-artifacts-before-reconciling-them-with-flux/).
 
 ```bash
 cosign verify --certificate-identity="https://github.com/opendefensecloud/artifact-conduit/.github/workflows/helm-publish.yaml@refs/tags/v0.1.4" --certificate-oidc-issuer="https://token.actions.githubusercontent.com" ghcr.io/opendefensecloud/charts/arc:0.1.4

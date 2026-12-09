@@ -1,5 +1,7 @@
-
-# TTL-Based Cleanup
+---
+title: TTL-Based Cleanup
+weight: 10
+---
 
 The `ArtifactWorkflowTTLSettings` controls automatic cleanup of completed and failed `ArtifactWorkflow` resources. These settings can be configured on both `ClusterArtifactWorkflow` and `ArtifactWorkflow` specs.
 

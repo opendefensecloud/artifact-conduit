@@ -1,4 +1,7 @@
-# Conditionals
+---
+title: Conditionals
+weight: 4
+---
 
 So far, every file came from GitHub over HTTP. In this step the workflow also pulls from S3 and picks the right way
 to pull for each artifact with an Argo [conditional](https://argo-workflows.readthedocs.io/en/stable/walk-through/conditionals/).
@@ -10,9 +13,7 @@ All files are in [`examples/walk-through/03-conditionals`](https://github.com/op
 The S3 source is the SeaweedFS from the setup again, this time as a `PullOnly` endpoint. Unlike `github-raw`, it
 needs credentials and reuses the `Secret` of the first transfer.
 
-```yaml
-{% include "../../examples/walk-through/03-conditionals/1-endpoint.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/03-conditionals/1-endpoint.yaml" "yaml" %}}
 
 ```bash
 kubectl apply -f examples/walk-through/03-conditionals/1-endpoint.yaml
@@ -24,9 +25,7 @@ The new `blob-transfer` has two pull steps instead of one, `pull-http` and `pull
 steps, but each has a `when` condition on the `srcType` parameter, so only one runs and the other is skipped. The
 checks and `push` stay as they are, they do not care where the file came from.
 
-```yaml
-{% include "../../examples/walk-through/03-conditionals/2-workflow-template.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/03-conditionals/2-workflow-template.yaml" "yaml" %}}
 
 ```bash
 kubectl apply -f examples/walk-through/03-conditionals/2-workflow-template.yaml
@@ -43,9 +42,7 @@ for conditions on the results of other steps.
 The rules of the `ArtifactType` only allowed `http` sources. Add `s3`, otherwise ARC creates no workflow for an
 artifact from `seaweedfs-source`:
 
-```yaml
-{% include "../../examples/walk-through/03-conditionals/3-artifact-type.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/03-conditionals/3-artifact-type.yaml" "yaml" %}}
 
 The `spec` of an `ArtifactType` is immutable, `kubectl apply` refuses to change it. Replace it instead, `--force`
 deletes the `ArtifactType` and creates it again. Workflows that already exist are not affected.
@@ -60,9 +57,7 @@ The `Order` has two artifacts. The first one uses the default source `github-raw
 `srcRef` and pulls the file that the previous step pushed. Since `seaweedfs-source` has `type: s3`, its workflow
 gets `srcType=s3` and runs `pull-s3`.
 
-```yaml
-{% include "../../examples/walk-through/03-conditionals/4-order.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/03-conditionals/4-order.yaml" "yaml" %}}
 
 ```bash
 kubectl apply -f examples/walk-through/03-conditionals/4-order.yaml
@@ -76,22 +71,23 @@ ARC creates one `ArtifactWorkflow` and one Argo `Workflow` per artifact, so ther
 kubectl get workflows -l walk-through=conditionals
 ```
 
-=== "kubectl"
+{{< tabs >}}
+{{< tab name="kubectl" >}}
+```bash
+kubectl wait workflows -l walk-through=conditionals --for jsonpath='{.status.phase}'=Succeeded --timeout 5m
+kubectl get workflows -l walk-through=conditionals \
+  -o jsonpath='{range .items[*]}{range .status.nodes.*}{.name}{": "}{.phase}{"\n"}{end}{end}' | sort
+```
+{{< /tab >}}
+{{< tab name="Argo CLI" >}}
+```bash
+argo list -l walk-through=conditionals
+argo get <name>
+```
 
-    ```bash
-    kubectl wait workflows -l walk-through=conditionals --for jsonpath='{.status.phase}'=Succeeded --timeout 5m
-    kubectl get workflows -l walk-through=conditionals \
-      -o jsonpath='{range .items[*]}{range .status.nodes.*}{.name}{": "}{.phase}{"\n"}{end}{end}' | sort
-    ```
-
-=== "Argo CLI"
-
-    ```bash
-    argo list -l walk-through=conditionals
-    argo get <name>
-    ```
-
-    `argo get` shows the steps of a workflow as a tree, skipped steps included.
+`argo get` shows the steps of a workflow as a tree, skipped steps included.
+{{< /tab >}}
+{{< /tabs >}}
 
 In each workflow, one of `pull-http` and `pull-s3` is `Skipped`. Besides the steps, the list contains the workflow
 itself and the groups of steps, `[0]` to `[3]`. Check that both files arrived in the bucket:

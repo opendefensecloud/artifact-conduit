@@ -1,4 +1,7 @@
-# Contributing
+---
+title: Contributing
+weight: 2
+---
 
 ## How To Provide Feedback
 

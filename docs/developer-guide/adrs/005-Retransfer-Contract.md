@@ -1,9 +1,9 @@
 ---
+title: Define the Re-transfer Contract
+weight: 6
 status: accepted
 date: 2026-11-04
 ---
-
-# Define the Re-transfer Contract
 
 ## Context
 

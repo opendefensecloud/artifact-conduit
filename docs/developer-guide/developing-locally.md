@@ -1,4 +1,7 @@
-# Developing locally
+---
+title: Developing locally
+weight: 4
+---
 
 This guide provides technical information for developers contributing to the Artifact Conduit (ARC) project. It covers the development workflow, build system, code organization, and common development tasks. For detailed information about specific topics, see the referenced sections.
 

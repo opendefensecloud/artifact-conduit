@@ -1,4 +1,7 @@
-# Roles
+---
+title: Roles
+weight: 8
+---
 
 A blueprint of four roles. They may be combined or adapted, but the permissions listed in [Secret Access](secret-access.md) are equivalent to reading `Secret`s and belong only to principals trusted with the `Secret`s of the namespace.
 
@@ -31,24 +34,16 @@ Example bindings for the namespace `team-a`. A `RoleBinding` cannot grant cluste
 
 ### Artifact Type Provider
 
-```yaml
---8<-- "docs/operator-manual/manifests/arc-artifact-type-provider.yaml"
-```
+{{% include-file "manifests/arc-artifact-type-provider.yaml" "yaml" %}}
 
 ### Artifact Type Provider (cluster-wide)
 
-```yaml
---8<-- "docs/operator-manual/manifests/arc-artifact-type-provider-cluster-wide.yaml"
-```
+{{% include-file "manifests/arc-artifact-type-provider-cluster-wide.yaml" "yaml" %}}
 
 ### Endpoint Provider
 
-```yaml
---8<-- "docs/operator-manual/manifests/arc-endpoint-provider.yaml"
-```
+{{% include-file "manifests/arc-endpoint-provider.yaml" "yaml" %}}
 
 ### Artifact Transfer Requester
 
-```yaml
---8<-- "docs/operator-manual/manifests/arc-artifact-transfer-requester.yaml"
-```
+{{% include-file "manifests/arc-artifact-transfer-requester.yaml" "yaml" %}}

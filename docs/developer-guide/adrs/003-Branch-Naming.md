@@ -1,9 +1,9 @@
 ---
+title: Name Branches Following a Common Standard
+weight: 4
 status: accepted
 date: 2025-11-19
 ---
-
-# Name Branches Following a Common Standard
 
 ## Context and Problem Statement
 

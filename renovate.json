@@ -9,6 +9,16 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "site/hugo.toml"
+      ],
+      "matchStrings": [
+        "https://cdn\\.jsdelivr\\.net/npm/(?<depName>[^@/\"]+)@(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/"
+      ],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "examples/*/cluster-workflow-template.yaml",
         "test/fixtures/dst-seaweedfs.yaml"
       ],
@@ -55,6 +65,13 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "site/go.mod only pins the Hugo theme and holds no Go code: the go preset's go-version bump would run `go mod tidy` there, which drops the theme requirement and empties go.sum. The theme is updated by hand, see docs/developer-guide/documentation-changes.md.",
+      "matchFileNames": [
+        "site/go.mod"
+      ],
+      "enabled": false
+    },
     {
       "matchPackageNames": ["ghcr.io/opendefensecloud/ocm2-tools"],
       "versioning": "semver"

@@ -34,6 +34,12 @@ default.etcd/
 # direnv
 .direnv
 
+# Hugo docs site build output (hack/build-docs.sh)
+site/public/
+site/resources/
+site/.hugo_build.lock
+site/config/_default/menus.json
+
 # pre-commit
 .pre-commit-config.yaml
 
