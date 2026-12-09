@@ -460,7 +460,7 @@ Contributions are welcome! Please see the [Contributing Guide](https://github.co
 
 | Name | Email | URL |
 | ---- | ------ | --- |
-| ARC Team | <arc@opendefense.cloud> |  |
+| ARC Team | <team-odd@opendefense.cloud> |  |
 
 ## License
 
