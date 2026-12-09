@@ -1,4 +1,7 @@
-# Workflow Parameters
+---
+title: Workflow Parameters
+weight: 14
+---
 
 When ARC creates an Argo `Workflow` from an `ArtifactWorkflow`, it automatically generates a set of parameters that your `WorkflowTemplate` can consume. This page explains exactly which parameters are passed and how their names and values are derived.
 
@@ -79,10 +82,9 @@ ARC generates these parameters:
 | `specTags0`     | `latest`                   |
 | `specTags1`     | `v1.0`                     |
 
-!!! note
-
-    All parameter values are strings. Arrays are expanded into individually numbered parameters
-    rather than passed as a single list.
+> [!NOTE]
+> All parameter values are strings. Arrays are expanded into individually numbered parameters
+> rather than passed as a single list.
 
 ---
 

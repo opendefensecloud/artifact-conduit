@@ -1,9 +1,9 @@
 ---
+title: Scheduled Orders Architecture
+weight: 5
 status: draft
 date: 2025-12-18
 ---
-
-# Scheduled Orders Architecture
 
 ## Context and Problem Statement
 

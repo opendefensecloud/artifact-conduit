@@ -1,4 +1,7 @@
-# Failed Workflow Debugging
+---
+title: Failed Workflow Debugging
+weight: 3
+---
 
 ## Automatic Pod Log Collection
 

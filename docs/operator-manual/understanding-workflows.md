@@ -1,9 +1,11 @@
-# Understanding Workflows
+---
+title: Understanding Workflows
+weight: 11
+---
 
-!!! note
-
-    Throughout this walkthrough we only cover `ArtifactType` and `WorkflowTemplate`.
-    However please note, that cluster-wide equivalents exist (`ClusterArtifactType` and `ClusterWorkflowTemplate`).
+> [!NOTE]
+> Throughout this walkthrough we only cover `ArtifactType` and `WorkflowTemplate`.
+> However please note, that cluster-wide equivalents exist (`ClusterArtifactType` and `ClusterWorkflowTemplate`).
 
 ARC does not orchestrate the workflows, but relies on [Argo Workflows](https://github.com/argoproj/argo-workflows) as workflow engine.
 
@@ -63,21 +65,15 @@ A workflow created by ARC is composed out of three parts:
 
 When a `ClusterArtifactType` is created (usually by an `Order` from a user) it might look as follows:
 
-```yaml
-{% include "../../examples/artifact-workflow.yaml" %}
-```
+{{% include-file "../../examples/artifact-workflow.yaml" "yaml" %}}
 
 The two referenced `Endpoints` by `srcRef` and `dstRef` might look as follows respectively:
 
-```yaml
-{% include "../../examples/endpoint.yaml" %}
-```
+{{% include-file "../../examples/endpoint.yaml" "yaml" %}}
 
 How these objects are tied into a workflow is described by the `ClusterArtifactType`:
 
-```yaml
-{% include "../../examples/artifact-type.yaml" %}
-```
+{{% include-file "../../examples/artifact-type.yaml" "yaml" %}}
 
 The `ClusterArtifactType` defines which `ArtifactType` is used. In our case `oci` and therefore the controller will instantiate the `oci-workflow-template`.
 
@@ -102,9 +98,8 @@ Parameter names are derived from the API spec, but translated to camelCase. The 
 
 The parameters do not contain secrets, but can be used to interact with third-party tools in the workflow and create conditional steps in the workflow, e.g. for different support source or destination types.
 
-!!! note
-
-    Parameters can come from the `Order` and `ArtifactType`. These parameters are merged when creating the `ClusterArtifactType` with `ArtifactType` taking precedence over `Order`.
+> [!NOTE]
+> Parameters can come from the `Order` and `ArtifactType`. These parameters are merged when creating the `ClusterArtifactType` with `ArtifactType` taking precedence over `Order`.
 
 However the source and destination secrets are provided as volumes named `src-secret-vol` and `dst-secret-vol` respectively. The `WorkflowTemplate` decides where to mount them, e.g. at `/secrets/src` and `/secrets/dst`. If no secret was provided an emptyDir is used to make sure Argo Workflows continue to work.
 
@@ -114,17 +109,13 @@ However the source and destination secrets are provided as volumes named `src-se
 
 The following template is an example for a workflow that uses the `oci` source and destination. It can be used as a starting point to create your own workflows.
 
-```yaml
-{% include "../../examples/oci/cluster-workflow-template.yaml" %}
-```
+{{% include-file "../../examples/oci/cluster-workflow-template.yaml" "yaml" %}}
 
 ### Secrets
 
 These are the example secrets for pulling and pushing.
 
-```yaml
-{% include "../../test/fixtures/secret.yaml" %}
-```
+{{% include-file "../../test/fixtures/secret.yaml" "yaml" %}}
 
 ### Workflow Example
 

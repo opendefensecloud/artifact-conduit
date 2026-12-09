@@ -1,4 +1,7 @@
-# Verify before you push
+---
+title: Verify before you push
+weight: 3
+---
 
 The [first transfer](first-transfer.md) copied the file without looking at it. Anything you transfer, you also
 distribute, so in this step the workflow checks the file before pushing it: it compares a checksum and scans it for
@@ -14,9 +17,7 @@ The new `blob-transfer` replaces the one from the first transfer. Instead of a s
 [steps](https://argo-workflows.readthedocs.io/en/stable/walk-through/steps/) one after another: `pull`, `checksum`,
 `virus-scan` and `push`.
 
-```yaml
-{% include "../../examples/walk-through/02-verify/1-workflow-template.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/02-verify/1-workflow-template.yaml" "yaml" %}}
 
 ```bash
 kubectl apply -f examples/walk-through/02-verify/1-workflow-template.yaml
@@ -34,7 +35,7 @@ A few things are new compared to the first transfer:
   an artifact repository.
 * **A checksum from the `Order`.** The expected SHA-256 is part of the artifact `spec` and reaches the workflow as
   `specSha256`. The parameter has no default, so from now on every `blob` order without a `sha256` fails. This
-  includes `first-transfer`, if you [force a reconciliation](../operator-manual/force-reconciliation.md) of it.
+  includes `first-transfer`, if you [force a reconciliation](../../operator-manual/force-reconciliation.md) of it.
 * **A virus scan.** The [ClamAV](https://docs.clamav.net/) image ships with a virus database, `clamscan` exits with an
   error if it finds something.
 
@@ -48,9 +49,7 @@ The `Order` adds the checksum to the artifact `spec`. In practice, it comes from
 `SHA256SUMS` file next to a release, not from whoever writes the `Order`. Quote it: YAML reads a checksum that
 consists only of digits as a number.
 
-```yaml
-{% include "../../examples/walk-through/02-verify/2-order.yaml" %}
-```
+{{% include-file "../../../examples/walk-through/02-verify/2-order.yaml" "yaml" %}}
 
 ```bash
 kubectl apply -f examples/walk-through/02-verify/2-order.yaml
@@ -63,23 +62,24 @@ makes it easy to find them among the workflows of the first transfer.
 
 Wait for the workflow to finish and read its logs:
 
-=== "kubectl"
+{{< tabs >}}
+{{< tab name="kubectl" >}}
+```bash
+export WORKFLOW="$(kubectl get workflows -l walk-through=verify -o jsonpath='{.items[0].metadata.name}')"
+kubectl wait workflow "${WORKFLOW}" --for jsonpath='{.status.phase}'=Succeeded --timeout 5m
+kubectl logs -l workflows.argoproj.io/workflow="${WORKFLOW}" -c main --prefix --tail -1
+```
 
-    ```bash
-    export WORKFLOW="$(kubectl get workflows -l walk-through=verify -o jsonpath='{.items[0].metadata.name}')"
-    kubectl wait workflow "${WORKFLOW}" --for jsonpath='{.status.phase}'=Succeeded --timeout 5m
-    kubectl logs -l workflows.argoproj.io/workflow="${WORKFLOW}" -c main --prefix --tail -1
-    ```
-
-    The logs of all steps are printed, but not necessarily in the order the steps ran. As in the first transfer,
-    lines with `argo=true` come from the Argo executor.
-
-=== "Argo CLI"
-
-    ```bash
-    argo watch @latest
-    argo logs @latest
-    ```
+The logs of all steps are printed, but not necessarily in the order the steps ran. As in the first transfer,
+lines with `argo=true` come from the Argo executor.
+{{< /tab >}}
+{{< tab name="Argo CLI" >}}
+```bash
+argo watch @latest
+argo logs @latest
+```
+{{< /tab >}}
+{{< /tabs >}}
 
 The virus scan takes a moment, `clamscan` loads its database first. Check that the file arrived in the bucket:
 
@@ -118,20 +118,21 @@ EOF
 
 The `checksum` step fails, and so does the workflow:
 
-=== "kubectl"
-
-    ```bash
-    export WORKFLOW="$(kubectl get workflows -l walk-through=tampered -o jsonpath='{.items[0].metadata.name}')"
-    kubectl wait workflow "${WORKFLOW}" --for jsonpath='{.status.phase}'=Failed --timeout 5m
-    kubectl logs -l workflows.argoproj.io/workflow="${WORKFLOW}" -c main --prefix --tail -1
-    ```
-
-=== "Argo CLI"
-
-    ```bash
-    argo watch @latest
-    argo logs @latest
-    ```
+{{< tabs >}}
+{{< tab name="kubectl" >}}
+```bash
+export WORKFLOW="$(kubectl get workflows -l walk-through=tampered -o jsonpath='{.items[0].metadata.name}')"
+kubectl wait workflow "${WORKFLOW}" --for jsonpath='{.status.phase}'=Failed --timeout 5m
+kubectl logs -l workflows.argoproj.io/workflow="${WORKFLOW}" -c main --prefix --tail -1
+```
+{{< /tab >}}
+{{< tab name="Argo CLI" >}}
+```bash
+argo watch @latest
+argo logs @latest
+```
+{{< /tab >}}
+{{< /tabs >}}
 
 The `Order` reports the failure as well, including the logs of the failed step:
 

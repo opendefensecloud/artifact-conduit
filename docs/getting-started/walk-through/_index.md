@@ -1,4 +1,7 @@
-# About
+---
+title: Walk-through
+weight: 1
+---
 
 ARC is implemented as a Kubernetes API Extension Server that provides an API for managing orders.
 As a result, ARC `Order` resources can be managed using `kubectl` and natively integrate with other Kubernetes services.
@@ -28,6 +31,6 @@ ARC is responsible for and links to the [Argo Workflows documentation](https://a
 for everything else. Getting familiar with Argo Workflows is well worth the time.
 
 For a complete description of the ARC `Order` spec, please refer
-to [the spec documentation](../user-guide/api-reference.md#orderspec).
+to [the spec documentation](../../user-guide/api-reference.md#orderspec).
 Many more examples are available in
 the [`examples` directory](https://github.com/opendefensecloud/artifact-conduit/tree/main/examples) on GitHub.

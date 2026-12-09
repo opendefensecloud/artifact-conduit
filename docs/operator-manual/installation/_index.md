@@ -1,8 +1,11 @@
-# Overview
+---
+title: Installation
+weight: 1
+---
 
-## Non-production installation¶
+## Non-production installation
 
-If you just want to try out ARC in a non-production environment (including on desktop via minikube/kind/k3d etc) follow the [quick-start guide](../getting-started.md).
+If you just want to try out ARC in a non-production environment (including on desktop via minikube/kind/k3d etc) follow the [quick-start guide](../../getting-started/_index.md).
 
 ## Production installation
 

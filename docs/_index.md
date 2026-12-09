@@ -1,13 +1,10 @@
-# Home
-
-[![Build status](https://github.com/opendefensecloud/artifact-conduit/actions/workflows/golang.yaml/badge.svg)](https://github.com/opendefensecloud/artifact-conduit/actions/workflows/golang.yaml)
-[![Coverage Status](https://coveralls.io/repos/github/opendefensecloud/artifact-conduit/badge.svg?branch=main)](https://coveralls.io/github/opendefensecloud/artifact-conduit?branch=main)
-[![Go Reference](https://pkg.go.dev/badge/go.opendefense.cloud/arc.svg)](https://pkg.go.dev/go.opendefense.cloud/arc)
-[![GitHub release](https://img.shields.io/github/release/opendefensecloud/artifact-conduit.svg)](https://github.com/opendefensecloud/artifact-conduit/releases)
+---
+title: Artifact Conduit
+---
 
 ## What is Artifact Conduit (ARC)?
 
-{% include-markdown "../README.md" start="<!-- overview-start -->" end="<!-- overview-end -->" %}
+{{% include-section "../README.md" "overview" %}}
 
 ## System Architecture
 
@@ -76,12 +73,12 @@ flowchart LR
 
 ## Quickstart
 
-- [Get started here](getting-started.md)
+- [Get started here](getting-started/_index.md)
 - [Walk-through Workflow Configuration](./operator-manual/understanding-workflows.md)
 
 ## Features
 
-{% include-markdown "../README.md" start="<!-- capabilities-start -->" end="<!-- capabilities-end -->" heading-offset=1 %}
+{{% include-section "../README.md" "capabilities" 1 %}}
 
 ## Project Resources
 

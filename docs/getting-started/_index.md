@@ -1,4 +1,7 @@
-# Quick Start
+---
+title: Getting Started
+weight: 1
+---
 
 To try out ARC, you can install it and run example orders.
 
@@ -14,9 +17,8 @@ ARC has the following CNCF projects as dependencies:
 
 Please make sure you have these dependencies installed before you proceed.
 
-!!! note
-
-    These instructions are intended to help you get started quickly. They are not suitable for production. For production installs, please refer to the [installation documentation](./operator-manual/installation.md).
+> [!NOTE]
+> These instructions are intended to help you get started quickly. They are not suitable for production. For production installs, please refer to the [installation documentation](../operator-manual/installation/_index.md).
 
 ## Install ARC via Helm
 
@@ -39,6 +41,6 @@ Then, copy the commands below to install ARC with `helm`:
 
 ## Checkout the examples
 
-Keep in mind that multiple resources have to be created to be able to run workflows for your orders, so the best place to start is the [walk-through](./walk-through/about.md). It builds a first artifact type step by step. More complete examples are in the [examples directory](https://github.com/opendefensecloud/artifact-conduit/tree/main/examples).
+Keep in mind that multiple resources have to be created to be able to run workflows for your orders, so the best place to start is the [walk-through](./walk-through/_index.md). It builds a first artifact type step by step. More complete examples are in the [examples directory](https://github.com/opendefensecloud/artifact-conduit/tree/main/examples).
 
 For an `Order` to complete you need to define `ArtifactType` or `ClusterArtifactType` for your desired artifact types, which in turn reference the workflow templates.

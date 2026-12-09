@@ -1,0 +1,17 @@
+{{- /* Includes a file, with a path relative to the page's file in docs/:
+{{% include-file "manifests/release.yaml" "yaml" %}} as a code block in that
+language, {{% include-file "../../../charts/arc/README.md" %}} as Markdown
+that becomes part of the page, without its "# " title. Use the {{% %}}
+notation, so the theme renders the code block and the headings appear in the
+table of contents. Files outside docs/ need a mount in hugo.toml. */ -}}
+{{- $path := path.Join "docs" .Page.File.Dir (.Get 0) -}}
+{{- with resources.Get $path -}}
+  {{- $content := strings.TrimRight "\n" .Content -}}
+  {{- with $.Get 1 -}}
+    {{- printf "```%s\n%s\n```" . $content | safeHTML -}}
+  {{- else -}}
+    {{- replaceRE `(?m)^# .+\n+` "" $content 1 | safeHTML -}}
+  {{- end -}}
+{{- else -}}
+  {{- errorf "%s: include-file: no file %q at %s" $.Page.File.Path ($.Get 0) $path -}}
+{{- end -}}

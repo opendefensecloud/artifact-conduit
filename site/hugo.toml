@@ -1,0 +1,129 @@
+# Docs site, published to GitHub Pages by .github/workflows/docs.yaml.
+# Preview locally with `make docs` (needs hugo and go, both in the dev shell);
+# `make docs-build` builds every version into site/public.
+baseURL = "https://arc.opendefense.cloud/"
+title = "Artifact Conduit"
+disableKinds = ["taxonomy", "term"]
+# URLs keep the case of the file names, as with mkdocs, so links to the old
+# site keep working.
+disablePathToLower = true
+# The ADRs carry a date in their front matter; one in the future must not hide
+# the page.
+buildFuture = true
+
+# Every page uses the theme's docs layout with the sidebar.
+[[cascade]]
+  type = "docs"
+
+[markup.goldmark.renderer]
+  unsafe = true
+
+# Highlighting through CSS classes, so code follows the light and dark theme.
+[markup.highlight]
+  noClasses = false
+
+[params]
+  # Used by layouts/_markup/render-link.html for links to repository files.
+  repo = "https://github.com/opendefensecloud/artifact-conduit"
+  # The ref those links point at. hack/build-docs.sh sets it per version.
+  ref = "main"
+
+[params.navbar]
+  displayTitle = true
+  [params.navbar.logo]
+    path = "arc_logo.svg"
+
+[params.footer]
+  displayPoweredBy = false
+  # The text is in i18n/en.yaml.
+  displayCopyright = true
+
+# The theme fetches the image zoom and Mermaid scripts from jsDelivr at build
+# time, by default at "latest". Pinned here; Renovate bumps the versions.
+[params.imageZoom]
+  enable = true
+  base = "https://cdn.jsdelivr.net/npm/medium-zoom@1.1.2/dist"
+
+[params.mermaid]
+  base = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist"
+
+[params.page]
+  width = "wide"
+  # Choosing a tab picks the tab of the same name on every page.
+  [params.page.tabs]
+    sync = true
+
+[module]
+  [module.hugoVersion]
+    min = "0.153.0"
+  [[module.imports]]
+    path = "github.com/imfing/hextra"
+  # The pages live in ../docs, so they also read on GitHub. Code of Conduct and
+  # Contributing stay at the top of docs/, where GitHub looks for them, and
+  # appear in the Developer Guide.
+  [[module.mounts]]
+    source = "../docs"
+    target = "content"
+    files = ["! CODE_OF_CONDUCT.md", "! CONTRIBUTING.md"]
+  [[module.mounts]]
+    source = "../docs/CODE_OF_CONDUCT.md"
+    target = "content/developer-guide/CODE_OF_CONDUCT.md"
+  [[module.mounts]]
+    source = "../docs/CONTRIBUTING.md"
+    target = "content/developer-guide/CONTRIBUTING.md"
+  # Images, manifests and diagram sources next to the pages, at the same paths.
+  [[module.mounts]]
+    source = "../docs"
+    target = "static"
+    files = ["! **.md"]
+  # The only icon; layouts/_partials/favicons.html links it in place of the
+  # theme's.
+  [[module.mounts]]
+    source = "../docs/arc_logo.svg"
+    target = "static/favicon.svg"
+  # Files that layouts/_shortcodes/include-file.html includes.
+  [[module.mounts]]
+    source = "../docs"
+    target = "assets/docs"
+  [[module.mounts]]
+    source = "../README.md"
+    target = "assets/README.md"
+  [[module.mounts]]
+    source = "../charts/arc/README.md"
+    target = "assets/charts/arc/README.md"
+  [[module.mounts]]
+    source = "../examples"
+    target = "assets/examples"
+  [[module.mounts]]
+    source = "../test/fixtures"
+    target = "assets/test/fixtures"
+  # Mounting into content, static and assets replaces their default mounts;
+  # site/ has no static/ or assets/ of its own.
+
+[[menu.main]]
+  name = "Getting Started"
+  pageRef = "/getting-started"
+  weight = 1
+[[menu.main]]
+  name = "User Guide"
+  pageRef = "/user-guide"
+  weight = 2
+[[menu.main]]
+  name = "Operator Manual"
+  pageRef = "/operator-manual"
+  weight = 3
+[[menu.main]]
+  name = "Developer Guide"
+  pageRef = "/developer-guide"
+  weight = 4
+[[menu.main]]
+  name = "Search"
+  weight = 5
+  [menu.main.params]
+    type = "search"
+[[menu.main]]
+  name = "GitHub"
+  weight = 6
+  url = "https://github.com/opendefensecloud/artifact-conduit"
+  [menu.main.params]
+    icon = "github"
