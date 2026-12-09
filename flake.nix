@@ -29,6 +29,7 @@
           inherit system;
           goVersion = "1.27.4";
           packages = [
+            pkgs.hugo
             pkgs.trivy
           ];
           preCommitHooks = {

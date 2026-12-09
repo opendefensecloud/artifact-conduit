@@ -1,0 +1,33 @@
+{{- /* The pages link to each other and to files next to them (diagram
+sources, manifests) with relative paths, so the links also work on GitHub.
+On the site:
+- a link that leaves docs/ points at the file on GitHub, at the ref the site
+  is built from;
+- a .md link becomes the page's URL, and fails the build if there is no such
+  page;
+- any other file is published at its path in docs/ and linked there. */ -}}
+{{- $dest := .Destination -}}
+{{- $u := urls.Parse .Destination -}}
+{{- if and (not $u.IsAbs) $u.Path (not (hasPrefix $u.Path "/")) -}}
+  {{- /* Relative to the page's file in the repository, which for Code of
+  Conduct and Contributing is not where they are mounted in content/. */ -}}
+  {{- $src := strings.TrimPrefix (printf "%s/" (path.Dir hugo.WorkingDir)) .PageInner.File.Filename -}}
+  {{- $file := path.Join (path.Dir $src) $u.Path -}}
+  {{- if not (hasPrefix $file "docs/") -}}
+    {{- $dest = printf "%s/blob/%s/%s" site.Params.repo site.Params.ref $file -}}
+    {{- with $u.Fragment -}}{{- $dest = printf "%s#%s" $dest . -}}{{- end -}}
+  {{- else if strings.HasSuffix $u.Path ".md" -}}
+    {{- /* The page is found by its file, as a mount can place it elsewhere. */ -}}
+    {{- $abs := path.Join (path.Dir hugo.WorkingDir) $file -}}
+    {{- with index (where site.Pages "File.Filename" $abs) 0 -}}
+      {{- $dest = .RelPermalink -}}
+      {{- with $u.Fragment -}}{{- $dest = printf "%s#%s" $dest . -}}{{- end -}}
+    {{- else -}}
+      {{- warnf "%s: link to missing page %q" .PageInner.File.Path .Destination -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $dest = strings.TrimPrefix "docs/" $file | relURL -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $u.IsAbs }} target="_blank" rel="noopener"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /* chomp trailing newline */ -}}

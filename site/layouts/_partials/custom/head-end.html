@@ -1,0 +1,47 @@
+{{- /* Click a Mermaid diagram to see it fullscreen, as wide as the window and
+scrolling if it is taller; click again or press Escape to close. One click
+handler on the document rather than one per diagram: the theme draws diagrams
+only once they scroll into view and redraws them when the colour scheme
+changes. */ -}}
+<style>
+  .mermaid[data-processed] svg { cursor: zoom-in; }
+  .diagram-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: auto;
+    padding: 2rem;
+    background: #fff;
+    cursor: zoom-out;
+  }
+  html.dark .diagram-fullscreen { background: #111; }
+  .diagram-fullscreen svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: none !important;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    let overlay = null;
+    const close = () => {
+      overlay?.remove();
+      overlay = null;
+      document.body.style.overflow = "";
+    };
+    document.addEventListener("click", (e) => {
+      if (overlay) return close();
+      const svg = e.target.closest?.(".mermaid[data-processed] svg");
+      if (!svg) return;
+      overlay = document.createElement("div");
+      overlay.className = "diagram-fullscreen";
+      overlay.appendChild(svg.cloneNode(true));
+      document.body.appendChild(overlay);
+      document.body.style.overflow = "hidden";
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") close();
+    });
+  });
+</script>

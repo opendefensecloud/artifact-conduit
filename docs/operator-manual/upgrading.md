@@ -1,8 +1,11 @@
-# Upgrading
+---
+title: Upgrading
+weight: 12
+---
 
 ## Helm
 
-See [Helm installation](./helm.md#upgrading) for more information.
+See [Helm installation](./installation/helm.md#upgrading) for more information.
 
 ## Version notes
 

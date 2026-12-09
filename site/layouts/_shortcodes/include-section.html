@@ -1,0 +1,25 @@
+{{- /* Includes the Markdown between <!-- NAME-start --> and <!-- NAME-end -->
+in a file, with a path relative to the page's file in docs/:
+{{% include-section "../README.md" "overview" %}}. An optional third argument
+moves the headings down by that many levels. Relative links in the section
+are rewritten to resolve from the page. Use the {{% %}} notation, so the
+headings appear in the table of contents. Files outside docs/ need a mount in
+hugo.toml. */ -}}
+{{- $arg := .Get 0 -}}
+{{- $name := .Get 1 -}}
+{{- $path := path.Join "docs" .Page.File.Dir $arg -}}
+{{- with resources.Get $path -}}
+  {{- $re := printf `(?s)<!-- %s-start -->\n?(.*?)\n?<!-- %s-end -->` $name $name -}}
+  {{- with findRESubmatch $re .Content 1 -}}
+    {{- $section := index . 0 1 -}}
+    {{- with $.Get 2 -}}
+      {{- $section = replaceRE `(?m)^(#+ )` (printf "%s${1}" (strings.Repeat (int .) "#")) $section -}}
+    {{- end -}}
+    {{- $section = replaceRE `\]\(([^)#/:][^):]*)\)` (printf "](%s/${1})" (path.Dir $arg)) $section -}}
+    {{- $section | safeHTML -}}
+  {{- else -}}
+    {{- errorf "%s: include-section: no section %q in %s" $.Page.File.Path $name $path -}}
+  {{- end -}}
+{{- else -}}
+  {{- errorf "%s: include-section: no file %q at %s" $.Page.File.Path $arg $path -}}
+{{- end -}}

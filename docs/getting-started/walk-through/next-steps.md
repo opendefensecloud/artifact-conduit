@@ -1,4 +1,7 @@
-# Next steps
+---
+title: Next steps
+weight: 6
+---
 
 You built an artifact type `blob` from scratch: `Endpoints` for HTTP and S3, a `WorkflowTemplate` that checks every
 file before pushing it, an `ArtifactType` that ties both together, and `Orders` that run once or on a schedule.
@@ -36,10 +39,10 @@ walk-through did not cover:
 ## Run ARC in production
 
 * Offer artifact types to every namespace with a `ClusterArtifactType` and a `ClusterWorkflowTemplate`, see
-  [Extending ArtifactTypes](../operator-manual/extending-artifact-types.md).
-* Keep the default [minimal schedule interval](../operator-manual/installation.md#cron-minimal-schedule-interval)
+  [Extending ArtifactTypes](../../operator-manual/extending-artifact-types.md).
+* Keep the default [minimal schedule interval](../../operator-manual/installation/_index.md#cron-minimal-schedule-interval)
   of 10 minutes, or raise it.
-* Decide how long to keep finished workflows with [TTL-Based Cleanup](../operator-manual/ttl-based-cleanup.md).
-* Watch transfers with the metrics and dashboard from [Observability](../operator-manual/observability.md).
-* When a transfer fails, start with [Debugging](../operator-manual/debugging.md) and
-  [Force Reconciliation](../operator-manual/force-reconciliation.md).
+* Decide how long to keep finished workflows with [TTL-Based Cleanup](../../operator-manual/ttl-based-cleanup.md).
+* Watch transfers with the metrics and dashboard from [Observability](../../operator-manual/observability.md).
+* When a transfer fails, start with [Debugging](../../operator-manual/debugging.md) and
+  [Force Reconciliation](../../operator-manual/force-reconciliation.md).

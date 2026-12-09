@@ -17,7 +17,6 @@ export GNOPROXY=*.go.opendefense.cloud/arc
 
 APISERVER_IMG ?= apiserver:latest
 MANAGER_IMG ?= manager:latest
-DOCS_IMG ?= arc-docs:latest
 
 ENVTEST_K8S_VERSION ?= 1.37.0
 
@@ -213,20 +212,24 @@ docker-build-apiserver: ## Build apiserver image
 docker-build-manager: ## Build manager image
 	$(DOCKER) build --target manager -t ${MANAGER_IMG} .
 
-.PHONY: docker-build-docs
-docker-build-docs: ## Build mkdocs image for local serving of documentation
-	@$(DOCKER) build --target mkdocs -t ${DOCS_IMG} .
-
 # Docs
 
+# The docs site takes the title of the API reference from front matter instead
+# of its "# API Reference" heading.
 .PHONY: docs-crd-ref
 docs-crd-ref: $(CRD_REF_DOCS) ## Generate CRD reference documentation.
 	$(CRD_REF_DOCS) --source-path=api/arc/v1alpha1 --config=crd-ref-docs.yaml --output-path=./docs/user-guide/api-reference.md --renderer=markdown
+	{ printf '%s\n' --- 'title: API Reference' 'weight: 1' ---; tail -n +2 docs/user-guide/api-reference.md; } > docs/user-guide/api-reference.md.tmp
+	mv docs/user-guide/api-reference.md.tmp docs/user-guide/api-reference.md
 
 .PHONY: docs-helm-ref
 docs-helm-ref: $(HELM_DOCS) ## Generate Helm Chart reference documentation.
 	cd $(ARC_CHART_DIR) && $(HELM_DOCS) --template-files=README.md.gotmpl
 
 .PHONY: docs
-docs: docs-crd-ref docs-helm-ref docker-build-docs ## Serve the documentation using Docker
-	@$(DOCKER) run --rm -it -p 8000:8000 -v ${PWD}:/docs ${DOCS_IMG}
+docs: ## Serve the documentation with live reload on http://localhost:1313/.
+	hugo server --source site
+
+.PHONY: docs-build
+docs-build: ## Build the documentation site with all versions into site/public.
+	bash hack/build-docs.sh
