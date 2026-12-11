@@ -1,6 +1,6 @@
 ---
 title: Verifying Artifacts
-weight: 13
+weight: 130
 ---
 
 > [!NOTE]

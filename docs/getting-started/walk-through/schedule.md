@@ -1,6 +1,6 @@
 ---
 title: Schedule transfers
-weight: 5
+weight: 50
 ---
 
 So far, every `Order` transferred its files once. With a `cron` schedule, ARC transfers an artifact again and again,

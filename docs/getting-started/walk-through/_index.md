@@ -1,6 +1,6 @@
 ---
 title: Walk-through
-weight: 1
+weight: 10
 ---
 
 ARC is implemented as a Kubernetes API Extension Server that provides an API for managing orders.

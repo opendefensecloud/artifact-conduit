@@ -1,6 +1,6 @@
 ---
 title: Observability & Monitoring
-weight: 6
+weight: 60
 ---
 
 ARC exposes Prometheus metrics and Kubernetes health probes. The controller manager emits ARC's own metrics for Orders and ArtifactWorkflows alongside the standard [controller-runtime](https://book.kubebuilder.io/reference/metrics-reference.html) reconciler signals, and the API Server exposes the usual Kubernetes API server metrics. A reference dashboard ships with the Helm chart.

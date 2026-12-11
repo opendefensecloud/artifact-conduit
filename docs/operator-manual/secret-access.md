@@ -1,6 +1,6 @@
 ---
 title: Secret Access
-weight: 9
+weight: 90
 ---
 
 A workflow runs the template of an artifact type with the `Secret`s of its `Endpoint`s mounted, against the URLs the `Endpoint`s name. Whoever chooses that template or URL can read the `Secret`s. ARC does not check this at admission time; RBAC is the only boundary.

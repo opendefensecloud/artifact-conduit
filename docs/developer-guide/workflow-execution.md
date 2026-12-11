@@ -1,6 +1,6 @@
 ---
 title: Workflow Execution
-weight: 6
+weight: 60
 ---
 
 This page describes how ARC translates declarative `ArtifactWorkflow` resources into executable Argo Workflow instances. It covers the parameter mapping process, secret mounting strategy, and the integration with Argo Workflows as the execution engine.

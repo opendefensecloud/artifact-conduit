@@ -1,6 +1,6 @@
 ---
 title: Setup
-weight: 1
+weight: 10
 ---
 
 This step prepares a local cluster for the walk-through. If you already have a cluster with ARC and Argo Workflows,

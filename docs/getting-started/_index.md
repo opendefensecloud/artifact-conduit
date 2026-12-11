@@ -1,6 +1,6 @@
 ---
 title: Getting Started
-weight: 1
+weight: 10
 ---
 
 To try out ARC, you can install it and run example orders.

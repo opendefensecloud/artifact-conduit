@@ -1,6 +1,6 @@
 ---
 title: Contributing
-weight: 2
+weight: 20
 ---
 
 ## How To Provide Feedback

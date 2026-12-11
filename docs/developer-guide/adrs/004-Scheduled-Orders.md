@@ -1,6 +1,6 @@
 ---
 title: Scheduled Orders Architecture
-weight: 5
+weight: 50
 status: draft
 date: 2025-12-18
 ---

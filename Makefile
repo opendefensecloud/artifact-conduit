@@ -219,7 +219,7 @@ docker-build-manager: ## Build manager image
 .PHONY: docs-crd-ref
 docs-crd-ref: $(CRD_REF_DOCS) ## Generate CRD reference documentation.
 	$(CRD_REF_DOCS) --source-path=api/arc/v1alpha1 --config=crd-ref-docs.yaml --output-path=./docs/user-guide/api-reference.md --renderer=markdown
-	{ printf '%s\n' --- 'title: API Reference' 'weight: 1' ---; tail -n +2 docs/user-guide/api-reference.md; } > docs/user-guide/api-reference.md.tmp
+	{ printf '%s\n' --- 'title: API Reference' 'weight: 10' ---; tail -n +2 docs/user-guide/api-reference.md; } > docs/user-guide/api-reference.md.tmp
 	mv docs/user-guide/api-reference.md.tmp docs/user-guide/api-reference.md
 
 .PHONY: docs-helm-ref

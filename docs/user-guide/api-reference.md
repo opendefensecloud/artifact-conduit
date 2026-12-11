@@ -1,6 +1,6 @@
 ---
 title: API Reference
-weight: 1
+weight: 10
 ---
 
 ## Packages

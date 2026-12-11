@@ -1,4 +1,4 @@
 ---
 title: Operator Manual
-weight: 3
+weight: 30
 ---

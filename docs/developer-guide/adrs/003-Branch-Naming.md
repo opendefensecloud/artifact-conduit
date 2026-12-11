@@ -1,6 +1,6 @@
 ---
 title: Name Branches Following a Common Standard
-weight: 4
+weight: 40
 status: accepted
 date: 2025-11-19
 ---

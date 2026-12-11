@@ -1,6 +1,6 @@
 ---
 title: Verify before you push
-weight: 3
+weight: 30
 ---
 
 The [first transfer](first-transfer.md) copied the file without looking at it. Anything you transfer, you also

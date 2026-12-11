@@ -1,6 +1,6 @@
 ---
 title: Next steps
-weight: 6
+weight: 60
 ---
 
 You built an artifact type `blob` from scratch: `Endpoints` for HTTP and S3, a `WorkflowTemplate` that checks every

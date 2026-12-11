@@ -1,6 +1,6 @@
 ---
 title: Architecture
-weight: 3
+weight: 30
 ---
 
 ARC is implemented as a Kubernetes Extension API Server integrated with the Kubernetes API Aggregation Layer. This architectural approach provides several advantages over Custom Resource Definitions (CRDs), including dedicated storage isolation, custom API implementation flexibility, and reduced risk to the hosting cluster's control plane.

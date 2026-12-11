@@ -1,6 +1,6 @@
 ---
 title: Force Reconciliation
-weight: 5
+weight: 50
 ---
 
 ## Force Reconciliation Annotation

@@ -103,27 +103,27 @@ buildFuture = true
 [[menu.main]]
   name = "Getting Started"
   pageRef = "/getting-started"
-  weight = 1
+  weight = 10
 [[menu.main]]
   name = "User Guide"
   pageRef = "/user-guide"
-  weight = 2
+  weight = 20
 [[menu.main]]
   name = "Operator Manual"
   pageRef = "/operator-manual"
-  weight = 3
+  weight = 30
 [[menu.main]]
   name = "Developer Guide"
   pageRef = "/developer-guide"
-  weight = 4
+  weight = 40
 [[menu.main]]
   name = "Search"
-  weight = 5
+  weight = 50
   [menu.main.params]
     type = "search"
 [[menu.main]]
   name = "GitHub"
-  weight = 6
+  weight = 60
   url = "https://github.com/opendefensecloud/artifact-conduit"
   [menu.main.params]
     icon = "github"
