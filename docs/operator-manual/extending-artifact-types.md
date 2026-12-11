@@ -1,6 +1,6 @@
 ---
 title: Extending ArtifactTypes
-weight: 4
+weight: 40
 ---
 
 This guide explains how to add support for new artifact types in ARC by creating custom ArtifactType resources and corresponding Argo WorkflowTemplates.

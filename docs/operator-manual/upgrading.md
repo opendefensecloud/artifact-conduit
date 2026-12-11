@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-weight: 12
+weight: 120
 ---
 
 ## Helm

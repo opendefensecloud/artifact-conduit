@@ -1,6 +1,6 @@
 ---
 title: Core Concepts
-weight: 2
+weight: 20
 ---
 
 This page serves as an introduction to the core concepts of Artficat Conduit (ARC).

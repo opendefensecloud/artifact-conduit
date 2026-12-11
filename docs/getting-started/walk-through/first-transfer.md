@@ -1,6 +1,6 @@
 ---
 title: First transfer
-weight: 2
+weight: 20
 ---
 
 In this step you transfer a single file from GitHub (HTTP) into the SeaweedFS bucket from the [setup](setup.md).

@@ -1,6 +1,6 @@
 ---
 title: Failed Workflow Debugging
-weight: 3
+weight: 30
 ---
 
 ## Automatic Pod Log Collection

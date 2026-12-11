@@ -1,6 +1,6 @@
 ---
 title: Helm
-weight: 1
+weight: 10
 ---
 
 {{% include-file "../../../charts/arc/README.md" %}}

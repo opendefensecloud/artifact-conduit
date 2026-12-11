@@ -1,6 +1,6 @@
 ---
 title: Workflow Parameters
-weight: 14
+weight: 140
 ---
 
 When ARC creates an Argo `Workflow` from an `ArtifactWorkflow`, it automatically generates a set of parameters that your `WorkflowTemplate` can consume. This page explains exactly which parameters are passed and how their names and values are derived.

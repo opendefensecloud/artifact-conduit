@@ -1,6 +1,6 @@
 ---
 title: Evaluate Future ARC Architecture Based on Predecessors
-weight: 2
+weight: 20
 status: accepted
 date: 2025-11-11
 ---

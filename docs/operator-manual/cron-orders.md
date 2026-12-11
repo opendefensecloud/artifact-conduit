@@ -1,6 +1,6 @@
 ---
 title: Cron-Scheduled Orders
-weight: 2
+weight: 20
 ---
 
 Artifact Conduit supports scheduling Orders to run automatically on a recurring schedule using cron expressions. This feature enables you to process artifacts on a regular basis without manual intervention.

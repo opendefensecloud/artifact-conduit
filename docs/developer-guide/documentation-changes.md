@@ -1,6 +1,6 @@
 ---
 title: Documentation Changes
-weight: 5
+weight: 50
 ---
 
 Docs help our users understand how to use ARC and fix their own problems.

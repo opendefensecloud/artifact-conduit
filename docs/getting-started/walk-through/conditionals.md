@@ -1,6 +1,6 @@
 ---
 title: Conditionals
-weight: 4
+weight: 40
 ---
 
 So far, every file came from GitHub over HTTP. In this step the workflow also pulls from S3 and picks the right way

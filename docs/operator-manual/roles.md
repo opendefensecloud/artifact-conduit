@@ -1,6 +1,6 @@
 ---
 title: Roles
-weight: 8
+weight: 80
 ---
 
 A blueprint of four roles. They may be combined or adapted, but the permissions listed in [Secret Access](secret-access.md) are equivalent to reading `Secret`s and belong only to principals trusted with the `Secret`s of the namespace.
