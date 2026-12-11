@@ -4,6 +4,7 @@
 package controller
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -15,7 +16,10 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/tools/events"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	arcv1alpha1 "go.opendefense.cloud/arc/api/arc/v1alpha1"
 
@@ -30,7 +34,6 @@ var _ = Describe("OrderController", func() {
 		at1            = setupClusterArtifactType(ctx)
 		at2            = setupClusterArtifactType(ctx)
 		at3            = setupClusterArtifactType(ctx)
-		customAt       = setupClusterArtifactType(ctx)
 		createEndpoint = func(name, t string) *arcv1alpha1.Endpoint {
 			secret := corev1.Secret{
 				Name:      name,
@@ -453,8 +456,9 @@ var _ = Describe("OrderController", func() {
 
 		It("should keep artifact workflows when order is completed successfully and TTL is set", func() {
 			createEndpoints("src-1", "dst-1", "src-2", "dst-2")
-			customAt.Spec.TTLAfterFinished = &metav1.Duration{Duration: 2 * time.Second}
-			Expect(k8sClient.Update(ctx, customAt)).To(Succeed())
+			customAt := createClusterArtifactType(ctx, arcv1alpha1.ArtifactTypeSpec{
+				TTLAfterFinished: &metav1.Duration{Duration: 2 * time.Second},
+			})
 
 			order := &arcv1alpha1.Order{
 				Name:      "test-order-cleanup-on-completion",
@@ -509,8 +513,9 @@ var _ = Describe("OrderController", func() {
 
 		It("should keep artifact workflows when order is failed and TTL is set", func() {
 			createEndpoints("src-1", "dst-1", "src-2", "dst-2")
-			customAt.Spec.TTLAfterFailed = &metav1.Duration{Duration: 2 * time.Second}
-			Expect(k8sClient.Update(ctx, customAt)).To(Succeed())
+			customAt := createClusterArtifactType(ctx, arcv1alpha1.ArtifactTypeSpec{
+				TTLAfterFailed: &metav1.Duration{Duration: 2 * time.Second},
+			})
 
 			order := &arcv1alpha1.Order{
 				Name:      "test-order-cleanup-on-completion",
@@ -786,11 +791,12 @@ var _ = Describe("OrderController", func() {
 		It("should validate rules of referenced ArtifactType before creating an artifact workflow", func() {
 			srcEp := createEndpoint("src-1", "disallowed-src-type")
 			dstEp := createEndpoint("dst-1", "disallowed-dst-type")
-			customAt.Spec.Rules = arcv1alpha1.ArtifactTypeRules{
-				SrcTypes: []string{"allowed-src-type"},
-				DstTypes: []string{"allowed-dst-type"},
-			}
-			Expect(k8sClient.Update(ctx, customAt)).To(Succeed())
+			customAt := createClusterArtifactType(ctx, arcv1alpha1.ArtifactTypeSpec{
+				Rules: arcv1alpha1.ArtifactTypeRules{
+					SrcTypes: []string{"allowed-src-type"},
+					DstTypes: []string{"allowed-dst-type"},
+				},
+			})
 
 			// Create test Order with an artifact referencing an ArtifactType with validation rules
 			order := &arcv1alpha1.Order{
@@ -1211,7 +1217,214 @@ var _ = Describe("OrderController", func() {
 				return len(awList.Items)
 			}).Should(Equal(1))
 		})
+	})
+})
 
+var _ = Describe("OrderController re-transfer contract", func() {
+	var (
+		ctx   context.Context
+		c     client.Client
+		order *arcv1alpha1.Order
+		r     *OrderReconciler
+	)
+
+	reconcile := func() {
+		GinkgoHelper()
+		key := client.ObjectKeyFromObject(order)
+		_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: key})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(c.Get(ctx, key, order)).To(Succeed())
+	}
+
+	BeforeEach(func() {
+		ctx = context.Background()
+		const namespace = "test"
+		scheme := runtime.NewScheme()
+		Expect(corev1.AddToScheme(scheme)).To(Succeed())
+		Expect(arcv1alpha1.AddToScheme(scheme)).To(Succeed())
+		Expect(wfv1alpha1.AddToScheme(scheme)).To(Succeed())
+
+		src, dst := corev1.LocalObjectReference{Name: "src"}, corev1.LocalObjectReference{Name: "dst"}
+		order = &arcv1alpha1.Order{
+			Name:       "transfer",
+			Namespace:  namespace,
+			UID:        "order",
+			Finalizers: []string{orderFinalizer},
+			Spec: arcv1alpha1.OrderSpec{
+				Defaults: arcv1alpha1.OrderDefaults{SrcRef: src, DstRef: dst},
+				Artifacts: []arcv1alpha1.OrderArtifact{
+					{Type: "oci-v1", Spec: runtime.RawExtension{Raw: []byte(`{"image":"first"}`)}},
+					{Type: "oci-local", SrcRef: src, DstRef: dst, Cron: &arcv1alpha1.Cron{Schedules: []string{"@weekly"}}},
+				},
+			},
+		}
+		endpoint := func(name string) *arcv1alpha1.Endpoint {
+			return &arcv1alpha1.Endpoint{
+				Name: name, Namespace: namespace,
+				Spec: arcv1alpha1.EndpointSpec{
+					Type: "oci", Usage: arcv1alpha1.EndpointUsageAll, RemoteURL: "https://" + name + ".example.test",
+					SecretRef: corev1.LocalObjectReference{Name: "credentials"},
+				},
+			}
+		}
+		typeSpec := arcv1alpha1.ArtifactTypeSpec{
+			WorkflowTemplateRef: arcv1alpha1.ArtifactTypeTemplateRef{Name: "workflow", ClusterScope: true},
+		}
+		c = fake.NewClientBuilder().WithScheme(scheme).
+			WithStatusSubresource(&arcv1alpha1.Order{}, &arcv1alpha1.ArtifactWorkflow{}).
+			WithObjects(order, endpoint(src.Name), endpoint(dst.Name), endpoint("other"),
+				&corev1.Secret{Name: "credentials", Namespace: namespace, Data: map[string][]byte{"password": []byte("original")}},
+				&arcv1alpha1.ClusterArtifactType{Name: "oci-v1", Spec: typeSpec},
+				&arcv1alpha1.ClusterArtifactType{Name: "oci-v2", Spec: typeSpec},
+				&arcv1alpha1.ArtifactType{Name: "oci-local", Namespace: namespace, Spec: typeSpec},
+				&wfv1alpha1.ClusterWorkflowTemplate{Name: "workflow"},
+			).Build()
+		r = &OrderReconciler{Client: c, Scheme: scheme, Recorder: events.NewFakeRecorder(32)}
+	})
+
+	workflowNames := func() map[string]string {
+		GinkgoHelper()
+		var workflows arcv1alpha1.ArtifactWorkflowList
+		Expect(c.List(ctx, &workflows, client.InNamespace(order.Namespace))).To(Succeed())
+		Expect(workflows.Items).To(HaveLen(2))
+		names := make(map[string]string, len(workflows.Items))
+		for _, workflow := range workflows.Items {
+			names[workflow.Labels[arcv1alpha1.LabelArtifactType]] = workflow.Name
+		}
+
+		return names
+	}
+
+	DescribeTable("should rerun only artifacts whose effective inputs changed",
+		func(change func(*arcv1alpha1.OrderSpec), rerun bool) {
+			reconcile()
+			before := workflowNames()
+			change(&order.Spec)
+			Expect(c.Update(ctx, order)).To(Succeed())
+			reconcile()
+
+			after := workflowNames()
+			if rerun {
+				Expect(after).To(HaveKeyWithValue("oci-local", before["oci-local"]))
+				Expect(after[order.Spec.Artifacts[0].Type]).NotTo(Or(BeEmpty(), Equal(before["oci-v1"])))
+			} else {
+				Expect(after).To(Equal(before))
+			}
+		},
+		Entry("type name", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Artifacts[0].Type = "oci-v2"
+		}, true),
+		Entry("workflow parameters", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Artifacts[0].Spec.Raw = []byte(`{"image":"updated"}`)
+		}, true),
+		Entry("artifact source", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Artifacts[0].SrcRef.Name = "other"
+		}, true),
+		Entry("artifact destination", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Artifacts[0].DstRef.Name = "other"
+		}, true),
+		Entry("default source", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Defaults.SrcRef.Name = "other"
+		}, true),
+		Entry("default destination", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Defaults.DstRef.Name = "other"
+		}, true),
+		Entry("artifact cron", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Artifacts[0].Cron = &arcv1alpha1.Cron{Schedules: []string{"@daily"}}
+		}, true),
+		Entry("default cron", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Defaults.Cron = &arcv1alpha1.Cron{Schedules: []string{"@daily"}}
+		}, true),
+		Entry("equivalent overrides", func(spec *arcv1alpha1.OrderSpec) {
+			spec.Artifacts[0].SrcRef = spec.Defaults.SrcRef
+			spec.Artifacts[0].DstRef = spec.Defaults.DstRef
+		}, false),
+		Entry("Order TTL", func(spec *arcv1alpha1.OrderSpec) {
+			spec.TTL = &metav1.Duration{}
+		}, false),
+	)
+
+	It("should update status without rerunning reordered artifacts", func() {
+		reconcile()
+		before := workflowNames()
+		artifacts := order.Spec.Artifacts
+		artifacts[0], artifacts[1] = artifacts[1], artifacts[0]
+		Expect(c.Update(ctx, order)).To(Succeed())
+		reconcile()
+
+		Expect(workflowNames()).To(Equal(before))
+		Expect(order.Status.ArtifactWorkflows).To(HaveLen(2))
+		for hash, status := range order.Status.ArtifactWorkflows {
+			Expect(status.ArtifactIndex).To(BeElementOf(0, 1))
+			Expect(awName(order, hash)).To(Equal(before[order.Spec.Artifacts[status.ArtifactIndex].Type]))
+		}
+	})
+
+	It("should ignore 3rd party resource updates until forced", func() {
+		reconcile()
+		// Complete the one-shot artifact and let ARC clean up its workflow.
+		var finished arcv1alpha1.ArtifactWorkflow
+		for hash, status := range order.Status.ArtifactWorkflows {
+			if status.ArtifactIndex == 0 {
+				Expect(c.Get(ctx, namespacedName(order.Namespace, awName(order, hash)), &finished)).To(Succeed())
+				break
+			}
+		}
+		finished.Status.Phase = arcv1alpha1.WorkflowSucceeded
+		Expect(c.Status().Update(ctx, &finished)).To(Succeed())
+		reconcile()
+		reconcile()
+		Expect(apierrors.IsNotFound(c.Get(ctx, client.ObjectKeyFromObject(&finished), &finished))).To(BeTrue())
+		before := order.Status.ArtifactWorkflows
+
+		dst := &arcv1alpha1.Endpoint{}
+		Expect(c.Get(ctx, namespacedName(order.Namespace, "dst"), dst)).To(Succeed())
+		dst.Spec.RemoteURL = "https://new.example.test"
+		dst.Generation++
+		Expect(c.Update(ctx, dst)).To(Succeed())
+
+		secret := &corev1.Secret{}
+		Expect(c.Get(ctx, namespacedName(order.Namespace, "credentials"), secret)).To(Succeed())
+		secret.Data["password"] = []byte("rotated")
+		Expect(c.Update(ctx, secret)).To(Succeed())
+
+		clusterType := &arcv1alpha1.ClusterArtifactType{}
+		Expect(c.Get(ctx, namespacedName("", "oci-v1"), clusterType)).To(Succeed())
+		clusterType.Labels = map[string]string{"owner": "platform"}
+		Expect(c.Update(ctx, clusterType)).To(Succeed())
+
+		localType := &arcv1alpha1.ArtifactType{}
+		Expect(c.Get(ctx, namespacedName(order.Namespace, "oci-local"), localType)).To(Succeed())
+		localType.Labels = map[string]string{"owner": "platform"}
+		Expect(c.Update(ctx, localType)).To(Succeed())
+
+		template := &wfv1alpha1.ClusterWorkflowTemplate{}
+		Expect(c.Get(ctx, namespacedName("", "workflow"), template)).To(Succeed())
+		template.Spec.Entrypoint = "new-entrypoint"
+		Expect(c.Update(ctx, template)).To(Succeed())
+
+		order.Labels = map[string]string{"owner": "platform"}
+		Expect(c.Update(ctx, order)).To(Succeed())
+		reconcile()
+		Expect(order.Status.ArtifactWorkflows).To(Equal(before))
+		Expect(apierrors.IsNotFound(c.Get(ctx, client.ObjectKeyFromObject(&finished), &finished))).To(BeTrue())
+
+		order.Annotations = map[string]string{AnnotationForceAt: "1700000000"}
+		Expect(c.Update(ctx, order)).To(Succeed())
+		reconcile()
+		reconcile()
+		forced := order.Status.ArtifactWorkflows
+		Expect(forced).To(HaveLen(2))
+		for hash := range forced {
+			Expect(before).NotTo(HaveKey(hash))
+			var workflow arcv1alpha1.ArtifactWorkflow
+			Expect(c.Get(ctx, namespacedName(order.Namespace, awName(order, hash)), &workflow)).To(Succeed())
+			Expect(workflow.Spec.Parameters).To(ContainElement(arcv1alpha1.ArtifactWorkflowParameter{
+				Name: "dstRemoteURL", Value: dst.Spec.RemoteURL,
+			}))
+		}
+		reconcile()
+		Expect(order.Status.ArtifactWorkflows).To(Equal(forced))
 	})
 })
 

@@ -6,10 +6,10 @@ package arc
 import (
 	"context"
 	"fmt"
-	"reflect"
 
 	"go.opendefense.cloud/kit/apiserver/resource"
 	"go.opendefense.cloud/kit/apiserver/rest"
+	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -49,19 +49,40 @@ func (o *ArtifactType) GetGroupResource() schema.GroupResource {
 }
 
 func (o *ArtifactType) Validate(ctx context.Context) field.ErrorList {
+	return validateArtifactTypeSpec(&o.Spec)
+}
+
+func validateArtifactTypeSpec(spec *ArtifactTypeSpec) field.ErrorList {
 	allErrs := field.ErrorList{}
 
-	// Validate Parameters - check for empty names and duplicates
+	specPath := field.NewPath("spec")
+	rulesPath := specPath.Child("rules")
+	for i, srcType := range spec.Rules.SrcTypes {
+		if srcType == "" {
+			allErrs = append(allErrs, field.Required(rulesPath.Child("srcTypes").Index(i), "source type cannot be empty"))
+		}
+	}
+	for i, dstType := range spec.Rules.DstTypes {
+		if dstType == "" {
+			allErrs = append(allErrs, field.Required(rulesPath.Child("dstTypes").Index(i), "destination type cannot be empty"))
+		}
+	}
+
+	parametersPath := specPath.Child("parameters")
 	paramNames := make(map[string]bool)
-	for i, param := range o.Spec.Parameters {
+	for i, param := range spec.Parameters {
 		switch {
 		case param.Name == "":
-			allErrs = append(allErrs, field.Required(field.NewPath("spec", "parameters").Index(i).Child("name"), "parameter name is required"))
+			allErrs = append(allErrs, field.Required(parametersPath.Index(i).Child("name"), "parameter name is required"))
 		case paramNames[param.Name]:
-			allErrs = append(allErrs, field.Duplicate(field.NewPath("spec", "parameters").Index(i).Child("name"), param.Name))
+			allErrs = append(allErrs, field.Duplicate(parametersPath.Index(i).Child("name"), param.Name))
 		default:
 			paramNames[param.Name] = true
 		}
+	}
+
+	if spec.WorkflowTemplateRef.Name == "" {
+		allErrs = append(allErrs, field.Required(specPath.Child("workflowTemplateRef", "name"), "workflow template reference name is required"))
 	}
 
 	return allErrs
@@ -73,14 +94,15 @@ func (o *ArtifactType) ValidateUpdate(ctx context.Context, old runtime.Object) f
 		return field.ErrorList{field.InternalError(field.NewPath(""), fmt.Errorf("old object is not an ArtifactType"))}
 	}
 
-	allErrs := field.ErrorList{}
+	return validateArtifactTypeSpecUpdate(&o.Spec, &oldArtifactType.Spec)
+}
 
-	// Check if spec has been modified (spec should be immutable)
-	if !reflect.DeepEqual(o.Spec, oldArtifactType.Spec) {
-		allErrs = append(allErrs, field.Forbidden(field.NewPath("spec"), "spec is immutable and cannot be updated"))
+func validateArtifactTypeSpecUpdate(spec, oldSpec *ArtifactTypeSpec) field.ErrorList {
+	if !equality.Semantic.DeepEqual(spec, oldSpec) {
+		return field.ErrorList{field.Forbidden(field.NewPath("spec"), "spec is immutable and cannot be updated")}
 	}
 
-	return allErrs
+	return field.ErrorList{}
 }
 
 func (o *ArtifactType) ConvertToTable(ctx context.Context, tableOptions runtime.Object) (*metav1.Table, error) {
@@ -133,61 +155,16 @@ func (o *ClusterArtifactType) GetGroupResource() schema.GroupResource {
 }
 
 func (o *ClusterArtifactType) Validate(ctx context.Context) field.ErrorList {
-	allErrs := field.ErrorList{}
-	specPath := field.NewPath("spec")
-
-	// Validate parameters - only check for duplicate values
-	parametersPath := specPath.Child("parameters")
-	seenParams := make(map[string]bool)
-	for i, param := range o.Spec.Parameters {
-		paramPath := parametersPath.Index(i)
-		if seenParams[param.Name] {
-			allErrs = append(allErrs, field.Duplicate(paramPath.Child("name"), param.Name))
-		} else {
-			seenParams[param.Name] = true
-		}
-	}
-
-	return allErrs
+	return validateArtifactTypeSpec(&o.Spec)
 }
 
 func (o *ClusterArtifactType) ValidateUpdate(ctx context.Context, old runtime.Object) field.ErrorList {
-	allErrs := field.ErrorList{}
-	specPath := field.NewPath("spec")
-	rulesPath := specPath.Child("rules")
-
-	// Validate SrcTypes and DstTypes
-	for i, srcType := range o.Spec.Rules.SrcTypes {
-		if srcType == "" {
-			allErrs = append(allErrs, field.Required(rulesPath.Child("srcTypes").Index(i), "source type cannot be empty"))
-		}
-	}
-	for i, dstType := range o.Spec.Rules.DstTypes {
-		if dstType == "" {
-			allErrs = append(allErrs, field.Required(rulesPath.Child("dstTypes").Index(i), "destination type cannot be empty"))
-		}
-	}
-	// Validate parameters
-	parametersPath := specPath.Child("parameters")
-	seenParams := make(map[string]bool)
-	for i, param := range o.Spec.Parameters {
-		paramPath := parametersPath.Index(i)
-		switch {
-		case param.Name == "":
-			allErrs = append(allErrs, field.Required(paramPath.Child("name"), "parameter name cannot be empty"))
-		case seenParams[param.Name]:
-			allErrs = append(allErrs, field.Duplicate(paramPath.Child("name"), param.Name))
-		default:
-			seenParams[param.Name] = true
-		}
-	}
-	// Validate WorkflowTemplateRef
-	templateRefPath := specPath.Child("workflowTemplateRef")
-	if o.Spec.WorkflowTemplateRef.Name == "" {
-		allErrs = append(allErrs, field.Required(templateRefPath.Child("name"), "workflow template reference name is required"))
+	oldArtifactType, ok := old.(*ClusterArtifactType)
+	if !ok {
+		return field.ErrorList{field.InternalError(field.NewPath(""), fmt.Errorf("old object is not a ClusterArtifactType"))}
 	}
 
-	return allErrs
+	return validateArtifactTypeSpecUpdate(&o.Spec, &oldArtifactType.Spec)
 }
 
 func (o *ClusterArtifactType) ConvertToTable(ctx context.Context, tableOptions runtime.Object) (*metav1.Table, error) {

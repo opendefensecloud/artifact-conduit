@@ -5,9 +5,11 @@ package controller
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"maps"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -165,9 +167,7 @@ var _ = BeforeSuite(func() {
 })
 
 func setupTest(ctx context.Context) *corev1.Namespace {
-	var (
-		ns = &corev1.Namespace{}
-	)
+	ns := &corev1.Namespace{}
 
 	BeforeEach(func() {
 		*ns = corev1.Namespace{
@@ -184,30 +184,23 @@ func setupTest(ctx context.Context) *corev1.Namespace {
 }
 
 func setupClusterArtifactType(ctx context.Context) *arcv1alpha1.ClusterArtifactType {
-	var (
-		at = &arcv1alpha1.ClusterArtifactType{}
-	)
+	at := &arcv1alpha1.ClusterArtifactType{}
 
 	BeforeEach(func() {
-		*at = arcv1alpha1.ClusterArtifactType{
-			GenerateName: "at-",
-			Spec: arcv1alpha1.ArtifactTypeSpec{
-				Parameters: []arcv1alpha1.ArtifactWorkflowParameter{
-					{
-						Name:  atValue,
-						Value: atValue,
-					},
-				},
-				WorkflowTemplateRef: arcv1alpha1.ArtifactTypeTemplateRef{
-					Name: "dummy",
-				},
-			},
-		}
-		Expect(k8sClient.Create(ctx, at)).To(Succeed(), "failed to create test artifact type")
-		at.Spec.WorkflowTemplateRef.Name = at.Name
-		Expect(k8sClient.Update(ctx, at)).To(Succeed(), "failed to add proper workflow template ref")
-		DeferCleanup(k8sClient.Delete, ctx, at)
+		*at = *createClusterArtifactType(ctx, arcv1alpha1.ArtifactTypeSpec{
+			Parameters: []arcv1alpha1.ArtifactWorkflowParameter{{Name: atValue, Value: atValue}},
+		})
 	})
+
+	return at
+}
+
+func createClusterArtifactType(ctx context.Context, spec arcv1alpha1.ArtifactTypeSpec) *arcv1alpha1.ClusterArtifactType {
+	name := "at-" + strings.ToLower(rand.Text())
+	spec.WorkflowTemplateRef.Name = name
+	at := &arcv1alpha1.ClusterArtifactType{Name: name, Spec: spec}
+	Expect(k8sClient.Create(ctx, at)).To(Succeed(), "failed to create test artifact type")
+	DeferCleanup(k8sClient.Delete, ctx, at)
 
 	return at
 }
