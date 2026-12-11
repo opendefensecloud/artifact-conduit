@@ -19,4 +19,4 @@ certifi ==2026.11.20
 
 # Pinned transitive dependency; introduced to patch GHSA-53pm-wgxf-c6qf.
 # Kept current by Renovate.
-wcmatch ==12.0.4
+wcmatch ==13.0
