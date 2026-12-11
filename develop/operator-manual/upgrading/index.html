@@ -67,7 +67,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -1506,13 +1506,41 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#to-v040-nested-spec-parameters-follow-the-naming-rules" class="md-nav__link">
+  <a href="#to-v040" class="md-nav__link">
     <span class="md-ellipsis">
       
-        To v0.4.0 — nested spec parameters follow the naming rules
+        To v0.4.0
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="To v0.4.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#re-transfer-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-transfer contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nested-spec-parameters-follow-the-naming-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested spec parameters follow the naming rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2177,13 +2205,41 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#to-v040-nested-spec-parameters-follow-the-naming-rules" class="md-nav__link">
+  <a href="#to-v040" class="md-nav__link">
     <span class="md-ellipsis">
       
-        To v0.4.0 — nested spec parameters follow the naming rules
+        To v0.4.0
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="To v0.4.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#re-transfer-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-transfer contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nested-spec-parameters-follow-the-naming-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested spec parameters follow the naming rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2240,7 +2296,25 @@
 <h2 id="helm">Helm<a class="headerlink" href="#helm" title="Permanent link">¶</a></h2>
 <p>See <a href="../helm/#upgrading">Helm installation</a> for more information.</p>
 <h2 id="version-notes">Version notes<a class="headerlink" href="#version-notes" title="Permanent link">¶</a></h2>
-<h3 id="to-v040-nested-spec-parameters-follow-the-naming-rules">To v0.4.0 — nested spec parameters follow the naming rules<a class="headerlink" href="#to-v040-nested-spec-parameters-follow-the-naming-rules" title="Permanent link">¶</a></h3>
+<h3 id="to-v040">To v0.4.0<a class="headerlink" href="#to-v040" title="Permanent link">¶</a></h3>
+<h4 id="re-transfer-contract">Re-transfer contract<a class="headerlink" href="#re-transfer-contract" title="Permanent link">¶</a></h4>
+<p><code>ClusterArtifactType.spec</code> is now immutable, like <code>ArtifactType.spec</code>.
+Existing definitions can still be used, and labels and annotations remain
+editable. To roll out a spec change:</p>
+<ol>
+<li>Create a new type with a versioned <code>metadata.name</code>, such as <code>oci-v2</code>.
+   If the workflow logic changes too, publish a versioned Argo template and
+   point the new type's <code>spec.workflowTemplateRef</code> at it.</li>
+<li>Update <code>spec.artifacts[].type</code> to <code>oci-v2</code> in the Orders that should adopt
+   it. Those artifacts run again; artifacts whose effective configuration did
+   not change keep their recorded executions.</li>
+<li>Keep the old type and template while any Orders or workflows still use them.</li>
+</ol>
+<p>The execution hash also changes in this upgrade. Existing Orders receive new
+ArtifactWorkflows on their first successful reconciliation, including artifacts
+whose previous workflows completed. Plan for those transfers and possible
+replacement of in-flight workflows when upgrading.</p>
+<h4 id="nested-spec-parameters-follow-the-naming-rules">Nested spec parameters follow the naming rules<a class="headerlink" href="#nested-spec-parameters-follow-the-naming-rules" title="Permanent link">¶</a></h4>
 <p>Earlier versions did not capitalize the keys of nested objects when flattening an artifact's
 <code>spec</code> into workflow parameters, so <code>spec.foo.bar</code> became <code>specfooBar</code> instead of <code>specFooBar</code>
 as <a href="../workflow-parameters/#naming-rules">Workflow parameters</a> documents. This is fixed.

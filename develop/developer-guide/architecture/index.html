@@ -67,7 +67,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -1716,17 +1716,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generation-tracking-and-idempotency" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Generation Tracking and Idempotency
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#workflow-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2168,17 +2157,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generation-tracking-and-idempotency" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Generation Tracking and Idempotency
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#workflow-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2380,10 +2358,7 @@ Hold "Alt" / "Option" to enable pan &amp; zoom
     ArtifactWF --&gt;|"dstSecretRef"| Secret
 
     ArgoWorkflow --&gt;|"executes steps from"| ArgoWT
-    ArgoWorkflow --&gt;|"mounts at runtime"| Secret
-
-    Order -.-&gt;|"tracks generations of"| Endpoint
-    Order -.-&gt;|"tracks generations of"| Secret</code></pre> 
+    ArgoWorkflow --&gt;|"mounts at runtime"| Secret</code></pre> 
     <div class="panzoom-info-box panzoom-info-box-bottom panzoom-hidden">
 Hold "Alt" / "Option" to enable pan &amp; zoom
 </div>
@@ -2392,7 +2367,6 @@ Hold "Alt" / "Option" to enable pan &amp; zoom
 <ul>
 <li><strong>1:N relationship</strong> from Order to ArtifactWorkflow enables parallel processing of multiple artifacts</li>
 <li><strong>Configuration resources</strong> (Endpoint, ArtifactType) are reusable across multiple Orders</li>
-<li><strong>Generation tracking</strong> (dashed lines) provides automatic reconciliation on configuration changes</li>
 <li><strong>Secrets are referenced</strong> but not owned, supporting shared credential management</li>
 </ul>
 <h2 id="controller-reconciliation-flow">Controller Reconciliation Flow<a class="headerlink" href="#controller-reconciliation-flow" title="Permanent link">¶</a></h2>
@@ -2433,7 +2407,7 @@ Hold "Alt" / "Option" to enable pan &amp; zoom
     OrderCtrl-&gt;&gt;Order: "Reconcile Order"
 
     Note over OrderCtrl: "For each artifact in spec.artifacts[]"
-    OrderCtrl-&gt;&gt;OrderCtrl: "computeDesiredAW:&lt;br/&gt;- Resolve Endpoints&lt;br/&gt;- Validate types vs ArtifactType rules&lt;br/&gt;- Fetch Secrets&lt;br/&gt;- Generate parameters&lt;br/&gt;- Compute SHA hash"
+    OrderCtrl-&gt;&gt;OrderCtrl: "Resolve Endpoints; validate against ArtifactType rules"
 
     OrderCtrl-&gt;&gt;AWCache: "Create ArtifactWorkflow"
     Note over AWCache: "spec.workflowTemplateRef&lt;br/&gt;spec.parameters[]&lt;br/&gt;spec.srcSecretRef&lt;br/&gt;spec.dstSecretRef"
@@ -2442,7 +2416,7 @@ Hold "Alt" / "Option" to enable pan &amp; zoom
     Note over Order: "Phase: Unknown → Pending"
 
     AWCtrl-&gt;&gt;AWCache: "Watch ArtifactWorkflow"
-    AWCtrl-&gt;&gt;AWCtrl: "hydrateArgoWorkflow:&lt;br/&gt;- Build Workflow spec&lt;br/&gt;- Mount secrets as volumes&lt;br/&gt;- Set parameters"
+    AWCtrl-&gt;&gt;AWCtrl: "Resolve Secrets and build the Argo Workflow with Secret volumes and parameters"
 
     AWCtrl-&gt;&gt;Argo: "Create Argo Workflow"
     AWCtrl-&gt;&gt;AWCache: "Update status.phase = Pending"
@@ -2473,46 +2447,6 @@ Hold "Alt" / "Option" to enable pan &amp; zoom
 </div>
 </div>
 <p><strong>Status Propagation</strong>: Owner references ensure automatic cleanup and status flows upward: Argo Workflow → ArtifactWorkflow → Order</p>
-<h2 id="generation-tracking-and-idempotency">Generation Tracking and Idempotency<a class="headerlink" href="#generation-tracking-and-idempotency" title="Permanent link">¶</a></h2>
-<p>ARC implements generation tracking to enable automatic reconciliation and idempotent operations:</p>
-<p><strong>Generation Tracking Mechanism:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Tracked Resource</th>
-<th>Purpose</th>
-<th>Storage Location</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Endpoint generations</strong></td>
-<td>Detect when Endpoint configuration changes</td>
-<td><code>Order.status.endpointGenerations</code> (map)</td>
-</tr>
-<tr>
-<td><strong>Secret generations</strong></td>
-<td>Detect when credentials change</td>
-<td><code>Order.status.secretGenerations</code> (map)</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Idempotency Benefits:</strong></p>
-<ul>
-<li><strong>No duplicate processing</strong>: Same artifact configuration always produces same ArtifactWorkflow name (SHA-256)</li>
-<li><strong>Automatic updates</strong>: Endpoint/Secret changes trigger new ArtifactWorkflows with different names</li>
-<li><strong>Race condition prevention</strong>: Generation numbers from Kubernetes API ensure consistent ordering</li>
-<li><strong>Minimal resource overhead</strong>: Small ArtifactWorkflow resources with externalized configuration</li>
-</ul>
-<p><strong>Example Scenario:</strong></p>
-<ol>
-<li>Order created with <code>srcRef: docker-hub</code> (generation 1)</li>
-<li>ArtifactWorkflow created with name <code>sha256(namespace + artifact + gen1)</code></li>
-<li>Endpoint <code>docker-hub</code> updated with new URL (generation 2)</li>
-<li>Order controller detects generation change</li>
-<li>New ArtifactWorkflow created with name <code>sha256(namespace + artifact + gen2)</code></li>
-<li>Old ArtifactWorkflow remains (for historical tracking) or cleaned up by TTL</li>
-</ol>
 <h2 id="workflow-integration">Workflow Integration<a class="headerlink" href="#workflow-integration" title="Permanent link">¶</a></h2>
 <p>ARC leverages Argo Workflows for artifact processing execution, minimizing custom code by delegating workflow execution to a proven CNCF project:</p>
 <p><strong>Integration Architecture:</strong></p>

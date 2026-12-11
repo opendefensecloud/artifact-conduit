@@ -67,7 +67,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -2745,10 +2745,10 @@ Hold "Alt" / "Option" to enable pan &amp; zoom
 </code></pre></div>
 <p><strong>Key fields:</strong></p>
 <ul>
-<li><code>rules.srcTypes</code>: Validates source <code>Endpoint.spec.type</code> compatibility</li>
-<li><code>rules.dstTypes</code>: Validates destination <code>Endpoint.spec.type</code> compatibility  </li>
-<li><code>parameters</code>: Values that override all other parameters</li>
-<li><code>workflowTemplateRef</code>: Name of the WorkflowTemplate to instantiate</li>
+<li><code>rules.srcTypes</code>: Allowed source <code>Endpoint.spec.type</code> values. Omit the list or leave it empty to allow any source type.</li>
+<li><code>rules.dstTypes</code>: Allowed destination <code>Endpoint.spec.type</code> values. Omit the list or leave it empty to allow any destination type.</li>
+<li><code>parameters</code>: Values that override all other parameters.</li>
+<li><code>workflowTemplateRef</code>: Required name of the WorkflowTemplate to instantiate.</li>
 </ul>
 <h3 id="parameter-naming-convention">Parameter Naming Convention<a class="headerlink" href="#parameter-naming-convention" title="Permanent link">¶</a></h3>
 <p>The <code>OrderReconciler</code> flattens nested JSON specs into camelCase parameters:</p>

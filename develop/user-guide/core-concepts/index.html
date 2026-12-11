@@ -67,7 +67,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -2640,11 +2640,11 @@ probe is always sent anonymously, even if the <code>Secret</code> contains crede
 Credentials are only sent if the initial anonymous probe responds with a
 status indicating that authentication is required. This is to close the gap
 between a public api that responds successfully no matter the credentials,
-which can therefore not be checked on validity, and private endpoints that 
+which can therefore not be checked on validity, and private endpoints that
 require authentication and therefore validate the credentials by necessity.
 <code>create</code> on <code>endpoints.arc.opendefense.cloud</code> must therefore be treated as
 equivalent to <code>get</code> on <code>Secrets</code> in the same namespace: anyone who can
-create an <code>Endpoint</code> can point it at a server they control and have that 
+create an <code>Endpoint</code> can point it at a server they control and have that
 Secret's credentials delivered to it. RBAC that grants <code>Endpoint</code> creation
 without also granting Secret read is not a safe boundary. Egress
 <code>NetworkPolicy</code> on the controller-manager is the control for where those
@@ -2658,6 +2658,9 @@ credentials may travel. See also
 <li>Referencing an Argo WorkflowTemplate that implements the artifact processing logic</li>
 </ol>
 <p><code>ClusterArtifactType</code> resources are cluster-scoped configuration objects. <code>ArtifactType</code> resources are namespaced. Both establish the contract between ARC's orchestration layer and Argo Workflows' execution layer. When an ArtifactWorkflow is created with a specific type (e.g., <code>oci</code>), ARC queries the corresponding <code>ArtifactType</code> to validate endpoints and construct workflow parameters.</p>
+<p>Both type specs are immutable. To change one, <a href="../../operator-manual/upgrading/#re-transfer-contract">publish a new type under a
+versioned name</a> and
+update the Orders that should use it.</p>
 <p>See the <a href="../api-reference/#artifacttypespec">spec documentation</a> for details on how to define an <code>ArtifactType</code>.</p>
 <h2 id="the-artifactworkflow">The <code>ArtifactWorkflow</code><a class="headerlink" href="#the-artifactworkflow" title="Permanent link">¶</a></h2>
 <p>The ArtifactWorkflow resource represents a single, executable artifact operation within the ARC system. ArtifactWorkflows are the execution layer counterpart to the declarative Order resource - while an Order may specify multiple artifacts to process, each artifact is decomposed into an individual ArtifactWorkflow that can be independently executed by Argo Workflows.</p>
