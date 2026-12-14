@@ -43,7 +43,7 @@ var _ = Describe("EndpointController", func() {
 		}
 	}
 
-	createTypeAccepting := func(endpointType string) *arcv1alpha1.ClusterArtifactType {
+	createTypeAccepting := func(endpointType string) {
 		cat := &arcv1alpha1.ClusterArtifactType{
 			GenerateName: "cat-",
 			Spec: arcv1alpha1.ArtifactTypeSpec{
@@ -56,8 +56,6 @@ var _ = Describe("EndpointController", func() {
 		}
 		Expect(k8sClient.Create(ctx, cat)).To(Succeed())
 		DeferCleanup(k8sClient.Delete, ctx, cat)
-
-		return cat
 	}
 
 	// createNamespacedTypeAccepting is createTypeAccepting's namespaced sibling:
