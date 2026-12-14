@@ -27,7 +27,7 @@
       {
         devShells.default = dev-kit.lib.mkShell {
           inherit system;
-          goVersion = "1.27.4";
+          goVersion = "1.27.5";
           packages = [
             pkgs.hugo
             pkgs.trivy
