@@ -1,4 +1,7 @@
-# API Reference
+---
+title: API Reference
+weight: 10
+---
 
 ## Packages
 - [arc.opendefense.cloud/v1alpha1](#arcopendefensecloudv1alpha1)

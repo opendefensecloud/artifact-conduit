@@ -1,4 +1,7 @@
-# Core Concepts
+---
+title: Core Concepts
+weight: 20
+---
 
 This page serves as an introduction to the core concepts of Artficat Conduit (ARC).
 
@@ -8,14 +11,14 @@ The `Order` resource is the primary Custom Resource Definition (CRD) in the ARC 
 
 The status map is populated by the `OrderReconciler` as `ArtifactWorkflows` are created. Each key is a truncated SHA-256 hash computed from the `Order` namespace, the artifact's type and spec, the `ArtifactType` generation, the source and destination endpoint names, the cron schedule, and the time of the last [force reconciliation](../operator-manual/force-reconciliation.md). A change to any of these creates a new `ArtifactWorkflow` at the next reconciliation. Changes to an `Endpoint` or its `Secret` do not affect the hash: updated `Endpoint` settings take effect only after a force reconciliation, while `Secret` contents are read each time a workflow runs.
 
-See the [spec documentation](../user-guide/api-reference.md#orderspec) for details on how to define an `Order`.
+See the [spec documentation](api-reference.md#orderspec) for details on how to define an `Order`.
 
 ## The `Endpoint`
 
 An `Endpoint` defines the configuration for artifact sources and destinations, including authentication credentials and usage constraints.
 The `Endpoint` resource is a namespace-scoped configuration object that represents a location where artifacts can be pulled from or pushed to.
 
-See the [spec documentation](../user-guide/api-reference.md#endpointspec) for details on how to define an `Endpoint`.
+See the [spec documentation](api-reference.md#endpointspec) for details on how to define an `Endpoint`.
 
 ### Usage Modes
 
@@ -191,14 +194,14 @@ Both type specs are immutable. To change one, [publish a new type under a
 versioned name](../operator-manual/upgrading.md#re-transfer-contract) and
 update the Orders that should use it.
 
-See the [spec documentation](../user-guide/api-reference.md#artifacttypespec) for details on how to define an `ArtifactType`.
+See the [spec documentation](api-reference.md#artifacttypespec) for details on how to define an `ArtifactType`.
 
 ## The `ArtifactWorkflow`
 
 The ArtifactWorkflow resource represents a single, executable artifact operation within the ARC system. ArtifactWorkflows are the execution layer counterpart to the declarative Order resource - while an Order may specify multiple artifacts to process, each artifact is decomposed into an individual ArtifactWorkflow that can be independently executed by Argo Workflows.
 
-!!! note
-    This resource type is created by the ARC Controller Manager and not to be used directly.
+> [!NOTE]
+> This resource type is created by the ARC Controller Manager and not to be used directly.
 
 ### Integration with Argo Workflows
 
@@ -209,4 +212,4 @@ The ArtifactType acts as a bridge between ARC's declarative resource model and A
 3. Constructs workflow parameters by merging ArtifactType defaults with flattened artifact specifications
 4. Creates an Argo Workflow referencing the specified WorkflowTemplate
 
-See the [spec documentation](../user-guide/api-reference.md#artifactworkflowspec) for details on their specification.
+See the [spec documentation](api-reference.md#artifactworkflowspec) for details on their specification.

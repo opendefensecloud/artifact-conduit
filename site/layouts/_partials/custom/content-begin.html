@@ -1,0 +1,8 @@
+{{- /* The ADRs carry status and date in their front matter. */ -}}
+{{- with .Params.status -}}
+  {{- $status := lower . -}}
+  {{- $label := dict "draft" "🛠️ Draft" "proposed" "💬 Proposed" "accepted" "✅ Accepted" "rejected" "❌ Rejected" "superseded" "⏭️ Superseded" -}}
+  <p class="adr-meta"><strong>Status:</strong> {{ index $label $status | default (title $status) }}
+  {{- with $.Params.date }} · <strong>Date:</strong> {{ time.Format "2006-01-02" . }}{{ end -}}
+  </p>
+{{- end -}}
