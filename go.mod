@@ -1,6 +1,6 @@
 module go.opendefense.cloud/arc
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/argoproj/argo-workflows/v4 v4.1.7
