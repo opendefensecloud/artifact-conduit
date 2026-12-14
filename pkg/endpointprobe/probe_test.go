@@ -636,7 +636,9 @@ func TestAuthBearerChallengeAccepted(t *testing.T) {
 		if r.URL.Query().Get("service") != "registry.example" {
 			t.Errorf("challenge service param not forwarded, got %q", r.URL.RawQuery)
 		}
-		_ = json.NewEncoder(w).Encode(map[string]string{"token": "abc123"})
+		if err := json.NewEncoder(w).Encode(map[string]string{"token": "abc123"}); err != nil {
+			t.Errorf("encode token response: %v", err)
+		}
 	}))
 	defer tokenSrv.Close()
 
