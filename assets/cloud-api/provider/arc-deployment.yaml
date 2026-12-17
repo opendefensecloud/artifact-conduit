@@ -1,0 +1,114 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: ghcr-odc
+  namespace: flux-system
+spec:
+  type: "oci"
+  interval: 1h
+  url: oci://ghcr.io/opendefensecloud/charts
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: ghcr-argo
+  namespace: flux-system
+spec:
+  type: "oci"
+  interval: 1h
+  url: oci://ghcr.io/argoproj/argo-helm
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: ghcr-jetstack
+  namespace: flux-system
+spec:
+  type: "oci"
+  interval: 1h
+  url: oci://quay.io/jetstack/charts
+
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cert-manager
+  namespace: flux-system
+spec:
+  interval: 10m
+  targetNamespace: cert-manager
+  chart:
+    spec:
+      chart: cert-manager
+      version: "v1.21.3"
+      sourceRef:
+        kind: HelmRepository
+        name: ghcr-jetstack
+        namespace: flux-system
+      interval: 1h
+  install:
+    createNamespace: true
+    remediation:
+      retries: 5
+  upgrade:
+    remediation:
+      retries: 5
+  values: {}
+
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: argo-workflows
+  namespace: flux-system
+spec:
+  interval: 10m
+  targetNamespace: arc-system
+  chart:
+    spec:
+      chart: argo-workflows
+      version: "2.0.22"
+      sourceRef:
+        kind: HelmRepository
+        name: ghcr-argo
+        namespace: flux-system
+      interval: 1h
+  install:
+    createNamespace: true
+    remediation:
+      retries: 5
+  upgrade:
+    remediation:
+      retries: 5
+  values: {}
+
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: arc
+  namespace: flux-system
+spec:
+  interval: 10m
+  targetNamespace: arc-system
+  dependsOn:
+    - name: argo-workflows
+    - name: cert-manager
+  chart:
+    spec:
+      chart: arc
+      version: "v0.3.2"
+      sourceRef:
+        kind: HelmRepository
+        name: ghcr-odc
+        namespace: flux-system
+      interval: 1h
+  install:
+    createNamespace: true
+    remediation:
+      retries: 5
+  upgrade:
+    remediation:
+      retries: 5
+  values: {}
