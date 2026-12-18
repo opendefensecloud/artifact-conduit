@@ -6,4 +6,4 @@ permissions:
   contents: read
 jobs:
   action-pins:
-    uses: opendefensecloud/dev-kit/.github/workflows/action-pins.yml@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
+    uses: opendefensecloud/dev-kit/.github/workflows/action-pins.yml@1c311e818d2d2138e5121027f21195457d3821ba # v5.2.0

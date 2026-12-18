@@ -57,7 +57,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up nix
-        uses: opendefensecloud/dev-kit/.github/actions/setup-nix@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
+        uses: opendefensecloud/dev-kit/.github/actions/setup-nix@1c311e818d2d2138e5121027f21195457d3821ba # v5.2.0
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }} # gh release list
