@@ -1,0 +1,32 @@
+# Fills the shared Cachix cache with the dev shell. The only workflow that
+# writes to the cache: every other job reads it without credentials. The two
+# secrets live in the `cachix` environment, deployable from main only (created
+# by `make repo-settings`). See dev-kit docs/NEW_REPO.md.
+name: Nix cache
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: ubuntu-26.04
+    environment: cachix
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up nix with the shared Cachix cache
+        uses: opendefensecloud/dev-kit/.github/actions/setup-nix@1c311e818d2d2138e5121027f21195457d3821ba # v5.2.0
+        with:
+          cachix-auth-token: ${{ secrets.ENV_CACHIX_AUTH_TOKEN }}
+          cachix-signing-key: ${{ secrets.ENV_CACHIX_SIGNING_KEY }}
+      - name: Build the dev shell
+        run: nix build --no-link --print-out-paths .#devShells.x86_64-linux.default > out-path && cat out-path
+      # cachix-action's post step never fails the job on a bad token or key.
+      # Push explicitly so a broken push turns the job red.
+      - name: Push it to the cache
+        run: cachix push opendefensecloud "$(cat out-path)"

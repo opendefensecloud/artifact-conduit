@@ -40,7 +40,7 @@ concurrency:
 jobs:
   release:
     name: Compute version, notes and tag
-    uses: opendefensecloud/dev-kit/.github/workflows/release.yml@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
+    uses: opendefensecloud/dev-kit/.github/workflows/release.yml@1c311e818d2d2138e5121027f21195457d3821ba # v5.2.0
     permissions:
       contents: write # create the tag
       checks: read # required_checks
@@ -83,10 +83,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up nix with the shared Cachix cache
-        uses: opendefensecloud/dev-kit/.github/actions/setup-nix@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
-        with:
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          cachix-signing-key: ${{ secrets.CACHIX_SIGNING_KEY }}
+        uses: opendefensecloud/dev-kit/.github/actions/setup-nix@1c311e818d2d2138e5121027f21195457d3821ba # v5.2.0
 
       - name: Build binaries
         run: |
@@ -169,7 +166,7 @@ jobs:
     name: Create the draft release
     needs: [release, assets]
     if: ${{ needs.release.outputs.tag_created == 'true' }}
-    uses: opendefensecloud/dev-kit/.github/workflows/release-draft.yml@66e0c82ff85c5c73a090c5743ed1573629053c5c # v5.1.0
+    uses: opendefensecloud/dev-kit/.github/workflows/release-draft.yml@1c311e818d2d2138e5121027f21195457d3821ba # v5.2.0
     permissions:
       contents: write # create and update the draft release
     with:

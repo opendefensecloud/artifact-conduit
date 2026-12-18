@@ -15,16 +15,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795081702,
-        "narHash": "sha256-0EoHv2Y6j2OncC8ToebBk5seahe8OMdk6/wWUz58eY8=",
+        "lastModified": 1797418738,
+        "narHash": "sha256-Pi4rXqAP2sG6MkSOZ4VKannGzFkxjs32uyMMrkgG+tA=",
         "owner": "opendefensecloud",
         "repo": "dev-kit",
-        "rev": "66e0c82ff85c5c73a090c5743ed1573629053c5c",
+        "rev": "1c311e818d2d2138e5121027f21195457d3821ba",
         "type": "github"
       },
       "original": {
         "owner": "opendefensecloud",
-        "ref": "v5.1.0",
+        "ref": "v5.2.0",
         "repo": "dev-kit",
         "type": "github"
       }
@@ -88,11 +88,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791909798,
-        "narHash": "sha256-VAhpCOmrun/KXimYfR8NM88bciKCui7CqHHhThSzgag=",
+        "lastModified": 1795742716,
+        "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
         "owner": "cachix",
         "repo": "git-hooks.nix",
-        "rev": "1ba1dbfe28738c9a71c266be6efa5b89e75491a9",
+        "rev": "26f3f17f0d64137a569aa30ad953a59ab6662be2",
         "type": "github"
       },
       "original": {
