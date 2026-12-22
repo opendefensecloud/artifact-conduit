@@ -1,0 +1,23 @@
+# github.com/grpc-ecosystem/grpc-gateway (v1): X-HTTP-Method-Override in
+# runtime.ServeMux can bypass method-based access controls. The advisory marks
+# all v1 releases affected; v1 is EOL, so no fixed v1 release will exist. The
+# v2 module (github.com/grpc-ecosystem/grpc-gateway/v2) is also listed and is
+# already on a fixed release (>= v2.29.0) -- this ignore is about v1 only.
+#
+# No ARC code imports grpc-gateway. v1 is pulled in only by
+# github.com/argoproj/argo-workflows/v4/util/json (argo v4.1.7; the latest
+# v4.1.8 still requires v1) and linked only into arc-controller-manager. That
+# package uses the runtime marshaler types, not ServeMux: `go tool nm` on the
+# controller binary shows no ServeMux symbols, so the vulnerable code isn't
+# compiled in.
+#
+# Caveat: this suppression is by advisory ID and therefore global, so it also
+# covers grpc-gateway/v2. Don't downgrade v2 below v2.29.0.
+#
+# Remove once argo-workflows ships the grpc-gateway v2 migration
+# (argoproj/argo-workflows#16796, on main, unreleased as of 2026-12-22) and v1
+# is gone from go.mod.
+[[IgnoredVulns]]
+id = "GHSA-6gx8-r37x-4vw8" # CVE-2026-37236
+ignoreUntil = 2027-02-20
+reason = "grpc-gateway v1 is EOL with no fix; only pulled in by argo-workflows util/json, vulnerable ServeMux not linked; upstream fix argoproj/argo-workflows#16796 unreleased"
