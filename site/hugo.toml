@@ -45,7 +45,7 @@ buildFuture = true
   base = "https://cdn.jsdelivr.net/npm/medium-zoom@1.1.2/dist"
 
 [params.mermaid]
-  base = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist"
+  base = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist"
 
 [params.page]
   width = "wide"
